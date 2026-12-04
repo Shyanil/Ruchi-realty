@@ -1,0 +1,46 @@
+import React from "react";
+import { resolveAmenityIcon } from "../data/amenityIcons";
+
+export default function AmenityIcon({ icon, name }) {
+  const selected = resolveAmenityIcon(name, icon);
+  const key = (selected === "other" ? name || "" : selected).toLowerCase();
+  const common = { viewBox: "0 0 48 48", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  if (key === "party-cabana") return <svg {...common}><path d="M7 19h34L24 8 7 19Zm5 0v21m24-21v21M12 24q12 13 24 0M17 30v4m7-1v4m7-7v4"/></svg>;
+  if (key === "forest-meditation") return <svg {...common}><path d="m5 25 7-15 7 15H5Zm7 0v11m17-11 7-15 7 15H29Zm7 0v11M24 27v6m-7 5 7-5 7 5H17Z"/><circle cx="24" cy="23" r="2"/></svg>;
+  if (key === "sun-lounger") return <svg {...common}><path d="m6 19 11 13h24M6 24l9 13h26m-24 0-3 5m21-5 3 5M32 5v3m0 13v3m-9-9h3m12 0h3"/><circle cx="32" cy="15" r="4"/></svg>;
+  if (key === "poolside-cabana") return <svg {...common}><path d="m8 16 16-8 16 8H8Zm4 0v13m24-13v13m-24-6h24M6 35q4-4 9 0t9 0 9 0 9 0M6 41q4-4 9 0t9 0 9 0 9 0"/></svg>;
+  if (key === "pergola") return <svg {...common}><path d="M8 40V18h32v22M15 35V13h18v22M6 18l8-7h20l8 7M12 18l6-7m1 7 3-7m3 7v-7m7 7-4-7m9 7-5-7M21 25l-5 16m11-16 5 16"/></svg>;
+  if (key === "tiered-seating") return <svg {...common}><path d="M7 37h12V27h11V17h11v25H7v-5Zm12 0h22M30 27h11"/></svg>;
+  if (key === "amphitheatre") return <svg {...common}><path d="M7 17a20 20 0 0 0 34 0M9 24a18 18 0 0 0 30 0M12 31a16 16 0 0 0 24 0M18 9h12v8H18z"/></svg>;
+  if (key === "telescope") return <svg {...common}><path d="m10 23 24-15 5 8-24 15-5-8Zm20-12 5 8M23 26v14m0-11-9 11m9-11 9 11M9 7v8m-4-4h8m26 12v6m-3-3h6"/></svg>;
+  if (key.includes("table-tennis") || key.includes("table tennis")) return <svg {...common}><path d="M18 30C5 25 11 9 23 9s16 13 9 20l6 8-5 4-6-9c-3 0-6-1-9-2Z"/><circle cx="39" cy="10" r="3"/></svg>;
+  if (key.includes("pool") || key.includes("swim")) return <svg {...common}><path d="M7 31c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 8 3"/><path d="M7 38c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 8 3"/><path d="M18 24V10a5 5 0 0 1 10 0"/><path d="M18 16h12"/></svg>;
+  if (key.includes("spa") || key.includes("jacuzzi")) return <svg {...common}><path d="M8 25h32v6a10 10 0 0 1-10 10H18A10 10 0 0 1 8 31v-6Z"/><path d="M13 25V12a5 5 0 0 1 10 0"/><path d="M13 17h9"/><path d="M30 9c-2 2-2 4 0 6s2 4 0 6M36 9c-2 2-2 4 0 6s2 4 0 6"/></svg>;
+  if (key.includes("gym") || key.includes("fitness")) return <svg {...common}><path d="M8 24h32"/><path d="M13 18v12M18 16v16M30 16v16M35 18v12"/></svg>;
+  if (key.includes("badminton")) return <svg {...common}><path d="m13 10 13 13M9 14l13 13"/><path d="M10 9c7-3 15 5 17 12l-6 6C14 25 6 17 10 9Z"/><path d="m26 24 11 11M33 35l4-4 3 7-2 2-7-3Z"/></svg>;
+  if (key.includes("basketball")) return <svg {...common}><circle cx="24" cy="24" r="17"/><path d="M8 20c9 1 18 9 20 20M20 8c1 9 9 18 20 20M7 28l34-8M28 7 20 41"/></svg>;
+  if (key.includes("tennis") || key.includes("squash") || key.includes("racquet") || key.includes("court")) return <svg {...common}><circle cx="17" cy="17" r="8"/><path d="M23 23l14 14M12 17h10M17 12v10"/><circle cx="36" cy="11" r="3"/></svg>;
+  if (key.includes("table") || key.includes("snooker") || key.includes("billiard")) return <svg {...common}><path d="M9 18h30v12H9z"/><path d="M24 18v12M14 30l-3 9M34 30l3 9"/><circle cx="34" cy="13" r="3"/></svg>;
+  if (key.includes("yoga") || key.includes("meditation")) return <svg {...common}><circle cx="24" cy="11" r="4"/><path d="M24 17v10M14 23l10 4 10-4M16 37l8-10 8 10"/></svg>;
+  if (key.includes("jog") || key.includes("walk") || key.includes("track") || key.includes("airwalk")) return <svg {...common}><circle cx="29" cy="10" r="4"/><path d="M25 17l-5 8 8 3 4 10"/><path d="M20 25l-7 3M28 28l-8 10"/></svg>;
+  if (key.includes("cycle") || key.includes("bicycle")) return <svg {...common}><circle cx="13" cy="33" r="7"/><circle cx="36" cy="33" r="7"/><path d="m13 33 8-15 7 15h-15ZM21 18l10 1 5 14M18 14h7"/></svg>;
+  if (key.includes("library")) return <svg {...common}><path d="M10 11h11v28H10zM27 11h11v28H27z"/><path d="M14 17h3M31 17h3M14 33h3M31 33h3"/></svg>;
+  if (key.includes("temple") || key.includes("shrine") || key.includes("mandir")) return <svg {...common}><path d="M8 41h32M11 36h26M14 23h20v13H14z"/><path d="m10 23 14-11 14 11M18 23v13M30 23v13M24 12V6M24 6h7"/></svg>;
+  if (key.includes("barbeque") || key.includes("barbecue") || key.includes("bbq") || key.includes("grill")) return <svg {...common}><path d="M11 20h26a13 13 0 0 1-26 0Z"/><path d="M18 33 14 42M30 33l4 9M17 42h14"/><path d="M17 14c-3-3 1-5 0-8M25 14c-3-3 1-5 0-8M33 14c-3-3 1-5 0-8"/></svg>;
+  if (key.includes("fountain") || key.includes("water")) return <svg {...common}><path d="M8 39h32M12 33h24v6H12zM24 33V14M24 16c-7 0-11 4-12 10M24 16c7 0 11 4 12 10"/><path d="M24 9c0 3-2 5-5 5 0-3 2-5 5-5Zm0 0c0 3 2 5 5 5 0-3-2-5-5-5Z"/></svg>;
+  if (key.includes("watch tower") || key.includes("watchtower")) return <svg {...common}><path d="M14 42h20M18 42l4-24h4l4 24M16 18h16l-3-8H19l-3 8ZM24 10V5M24 5h6M19 28h10M17 36h14"/></svg>;
+  if (key.includes("amphitheatre") || key.includes("amphitheater") || key.includes("stepped seating") || key.includes("stage")) return <svg {...common}><path d="M8 35h32M11 29h26M14 23h20M17 17h14M8 35v6h32v-6M11 29v6M14 23v6M17 17v6"/></svg>;
+  if (key.includes("lounge") || key.includes("deck") || key.includes("stargaz")) return <svg {...common}><path d="M10 24v14h28V24M14 24v-4a4 4 0 0 1 8 0v4M26 24v-4a4 4 0 0 1 8 0v4M8 38h32"/><path d="m35 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z"/></svg>;
+  if (key.includes("games") || key.includes("action station")) return <svg {...common}><rect x="8" y="16" width="32" height="21" rx="8"/><path d="M15 26h8M19 22v8"/><circle cx="31" cy="24" r="1.5" fill="currentColor" stroke="none"/><circle cx="35" cy="29" r="1.5" fill="currentColor" stroke="none"/></svg>;
+  if (key.includes("road") || key.includes("infrastructure")) return <svg {...common}><path d="m17 42 5-36M31 42 26 6M24 11v6M24 23v6M24 35v6"/></svg>;
+  if (key.includes("hall") || key.includes("club") || key.includes("cabana") || key.includes("gazebo") || key.includes("baradari") || key.includes("pergola") || key.includes("community") || key.includes("villa") || key.includes("row house")) return <svg {...common}><path d="M8 21l16-11 16 11"/><path d="M13 20v18h22V20"/><path d="M20 38V27h8v11"/></svg>;
+  if (key.includes("play")) return <svg {...common}><path d="M12 35l12-22 12 22"/><path d="M18 25h12M15 35h18"/><circle cx="24" cy="13" r="3"/></svg>;
+  if (key.includes("landscape") || key.includes("garden") || key.includes("park") || key.includes("lawn") || key.includes("green")) return <svg {...common}><path d="M24 39V21"/><path d="M24 21c-8 0-12-5-12-12 8 0 12 5 12 12Z"/><path d="M24 25c8 0 12-5 12-12-8 0-12 5-12 12Z"/></svg>;
+  if (key.includes("parking")) return <svg {...common}><path d="M16 39V9h11a9 9 0 0 1 0 18H16"/><path d="M16 27h11"/></svg>;
+  if (key.includes("security") || key.includes("gated") || key.includes("cctv") || key.includes("camera")) return <svg {...common}><path d="M24 6l15 6v10c0 10-6 17-15 20-9-3-15-10-15-20V12l15-6Z"/><path d="M18 24l4 4 8-9"/></svg>;
+  if (key.includes("elevator") || key.includes("lift")) return <svg {...common}><rect x="14" y="6" width="20" height="36" rx="2"/><path d="M24 14v20M19 19l5-5 5 5M19 29l5 5 5-5"/></svg>;
+  if (key.includes("fire")) return <svg {...common}><path d="M24 42c8 0 13-5 13-12 0-6-4-10-8-14 0 5-3 8-6 9 1-7-2-12-7-17 1 9-5 13-5 22 0 7 5 12 13 12Z"/><path d="M24 36c3 0 5-2 5-5 0-2-1-4-4-7 0 3-2 4-4 5 0 4 0 7 3 7Z"/></svg>;
+  if (key.includes("intercom")) return <svg {...common}><rect x="16" y="6" width="16" height="36" rx="3"/><path d="M21 14h6M21 22h6M21 30h6M34 14c4 4 4 16 0 20"/></svg>;
+  if (key.includes("generator") || key.includes("power")) return <svg {...common}><path d="M14 14h20v24H14z"/><path d="M19 14V9h10v5"/><path d="M26 20l-5 8h6l-5 8"/></svg>;
+  return <svg {...common}><circle cx="24" cy="24" r="4"/><path d="M24 7v8M24 33v8M7 24h8M33 24h8M12 12l6 6M30 30l6 6M36 12l-6 6M18 30l-6 6"/></svg>;
+}

@@ -5,6 +5,8 @@ import AdminDashboard from "../components/admin/AdminDashboard";
 import RichTextEditor from "../components/admin/RichTextEditor";
 import { normalizeRichTextHtml, plainTextFromRichText } from "../utils/richText";
 import { heroYouTubeId } from "../utils/heroVideo";
+import AmenityIcon from "../components/AmenityIcon";
+import { extraAmenityPresets, resolveAmenityIcon } from "../data/amenityIcons";
 
 const toJSON = (value) => {
   try { return JSON.stringify(value, null, 2); } catch { return ""; }
@@ -197,7 +199,8 @@ const AMENITY_PRESETS = [
   { name: "Car Parking", icon: "parking" },
   { name: "Security", icon: "security" },
   { name: "Power Backup", icon: "generator" },
-];
+  ...extraAmenityPresets,
+].sort((a, b) => a.name.localeCompare(b.name));
 
 const DEFAULT_OVERVIEW_HIGHLIGHT_ICONS = ["location", "amenities", "infrastructure", "size"];
 const DEFAULT_OVERVIEW_HIGHLIGHTS = [
@@ -616,7 +619,7 @@ function AmenitiesListEditor({ items, onChange }) {
   };
   const addCustom = () => onChange([...list, { name: "", icon: "other" }]);
   const removeRow = (index) => onChange(list.filter((_, i) => i !== index));
-  const iconOptions = [...new Set([...AMENITY_PRESETS.map((item) => item.icon), "other"])]
+  const iconOptions = [...new Set(AMENITY_PRESETS.map((item) => item.icon))].sort();
 
   return (
     <div className="admin-list-editor" style={{ marginBottom: "18px", padding: "12px", border: "1px solid rgba(35, 31, 32, 0.15)", borderRadius: "6px" }}>
@@ -624,19 +627,25 @@ function AmenitiesListEditor({ items, onChange }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
         <select defaultValue="" onChange={(e) => { addPreset(e.target.value); e.target.value = ""; }} style={{ flex: "1 1 220px", minWidth: "220px", padding: "8px 10px", border: "1px solid rgba(35,31,32,.2)", borderRadius: "4px" }}>
           <option value="" disabled>Select amenity to add</option>
-          {AMENITY_PRESETS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          {AMENITY_PRESETS.map((item) => <option key={item.name} value={item.name} disabled={list.some((row) => row.name === item.name)}>{item.name}</option>)}
         </select>
         <button type="button" className="admin-text-btn" onClick={addCustom}>Add custom amenity</button>
       </div>
-      {list.map((item, index) => (
-        <div key={index} style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "8px", alignItems: "center" }}>
-          <input type="text" value={item.name || ""} onChange={(e) => updateRow(index, "name", e.target.value)} placeholder="Amenity Name" style={{ flex: "2 1 180px", minWidth: "180px", padding: "6px 10px", fontSize: "13px", border: "1px solid rgba(35, 31, 32, 0.2)", borderRadius: "4px" }} />
-          <select value={item.icon || "other"} onChange={(e) => updateRow(index, "icon", e.target.value)} style={{ flex: "1.5 1 140px", minWidth: "140px", padding: "6px 10px", fontSize: "13px", border: "1px solid rgba(35, 31, 32, 0.2)", borderRadius: "4px" }}>
-            {iconOptions.map((ico) => <option key={ico} value={ico}>{ico}</option>)}
-          </select>
-          <button type="button" onClick={() => removeRow(index)} style={{ background: "#ff4d4d", color: "#fff", border: "none", borderRadius: "4px", padding: "6px 10px", cursor: "pointer", fontSize: "12px" }}>Remove</button>
-        </div>
-      ))}
+      {list.map((item, index) => {
+        const selectedIcon = resolveAmenityIcon(item.name, item.icon);
+        return (
+          <div key={index} style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "8px", alignItems: "center" }}>
+            <span className="project-amenity-card__icon"><AmenityIcon name={item.name} icon={item.icon} /></span>
+            <input type="text" value={item.name || ""} onChange={(e) => updateRow(index, "name", e.target.value)} placeholder="Amenity Name" style={{ flex: "2 1 180px", minWidth: "180px", padding: "6px 10px", fontSize: "13px", border: "1px solid rgba(35, 31, 32, 0.2)", borderRadius: "4px" }} />
+            <select aria-label={`Icon for ${item.name || "new amenity"}`} value={selectedIcon} onChange={(e) => updateRow(index, "icon", e.target.value)} style={{ flex: "1.5 1 140px", minWidth: "140px", padding: "6px 10px", fontSize: "13px", border: "1px solid rgba(35, 31, 32, 0.2)", borderRadius: "4px" }}>
+              <option value="other">Automatic</option>
+              {selectedIcon !== "other" && !iconOptions.includes(selectedIcon) && <option value={selectedIcon}>{selectedIcon}</option>}
+              {iconOptions.map((ico) => <option key={ico} value={ico}>{ico.replaceAll("-", " ")}</option>)}
+            </select>
+            <button type="button" onClick={() => removeRow(index)} style={{ background: "#ff4d4d", color: "#fff", border: "none", borderRadius: "4px", padding: "6px 10px", cursor: "pointer", fontSize: "12px" }}>Remove</button>
+          </div>
+        );
+      })}
       {!list.length ? <p className="admin-note">Choose amenities from the dropdown. The selected name and matching icon will be saved to the project subpage.</p> : null}
     </div>
   );
