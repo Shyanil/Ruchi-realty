@@ -3,6 +3,7 @@ const OSCAR_SANCTUARY_GALLERY = [
   ["gallery-club-view-003.webp", "Oscar Sanctuary clubhouse swimming pool artist's impression"],
   ["gallery-pocket-park-001-view-002.webp", "Oscar Sanctuary open lawn artist's impression"],
   ["gallery-pocket-park-002-view-001.webp", "Oscar Sanctuary children's play lawn artist's impression"],
+  ["gallery-pocket-park-003-view-004-twilight.webp", "Oscar Sanctuary Pocket Park 3 at twilight, artist's impression"],
   ["gallery-pocket-park-004-view-005.webp", "Oscar Sanctuary outdoor sports courts artist's impression"],
   ["gallery-pocket-park-005-view-001.webp", "Oscar Sanctuary garden pavilion artist's impression"],
   ["gallery-pocket-park-006-view-001-update.webp", "Oscar Sanctuary practice court artist's impression"],
@@ -11,12 +12,13 @@ const OSCAR_SANCTUARY_GALLERY = [
   ["gallery-pocket-park-009-view-002.webp", "Oscar Sanctuary recreation lawn artist's impression"],
   ["gallery-pocket-park-010-views-003.webp", "Oscar Sanctuary landscaped walking garden artist's impression"],
   ["gallery-pocket-park-011-view-004-update.webp", "Oscar Sanctuary green walkway artist's impression"],
-  ["gallery-pocket-park-015-view-003.webp", "Oscar Sanctuary open green space artist's impression"],
+  ["gallery-pocket-park-015-day.webp", "Oscar Sanctuary Pocket Park 15 in daylight, artist's impression"],
   ["gallery-pocket-park-016-view-001.webp", "Oscar Sanctuary shaded garden artist's impression"],
   ["gallery-pocket-park-017-view-001-update.webp", "Oscar Sanctuary linear park artist's impression"],
   ["gallery-pocket-park-018-view-001.webp", "Oscar Sanctuary play area and clubhouse artist's impression"],
   ["gallery-pocket-park-019-view-001.webp", "Oscar Sanctuary community lawn artist's impression"],
   ["gallery-pocket-park-021-and-022-view-001.webp", "Oscar Sanctuary children's garden artist's impression"],
+  ["gallery-pocket-park-001-twilight.webp", "Oscar Sanctuary Pocket Park 1 at twilight, artist's impression"],
 ];
 
 export const OSCAR_SANCTUARY_INDORE_FALLBACK = {
@@ -73,7 +75,7 @@ export const OSCAR_SANCTUARY_INDORE_FALLBACK = {
     category: "Artist's impression",
   })),
   constructionUpdates: [],
-  brochureUrl: "",
+  brochureUrl: "/projects/oscar-sanctuary-indore/brochure.pdf",
   reraNumber: "",
   faqs: [
     { question: "What type of project is Oscar Sanctuary?", answer: "Oscar Sanctuary is an ongoing residential community in Indore. Contact Ruchi Realty for the latest inventory, plot configuration and availability details." },
@@ -82,7 +84,7 @@ export const OSCAR_SANCTUARY_INDORE_FALLBACK = {
     { question: "Can I schedule an Oscar Sanctuary site visit?", answer: "Yes. Submit an enquiry from this page and the project team can coordinate a suitable date and share the latest available project information." },
   ],
   relatedProjectSlugs: ["oscar-palace", "oscar-billionaires", "oscar-fort-indore"],
-  ctaLabels: { brochure: "Request Project Details", visit: "Schedule a Site Visit" },
+  ctaLabels: { brochure: "Download Brochure", visit: "Schedule a Site Visit" },
   ogImage: "/projects/oscar-sanctuary-indore/gallery-pocket-park-007-view-004.webp",
   metaTitle: "Oscar Sanctuary Indore - Ruchi Realty",
   metaDescription: "Explore Oscar Sanctuary, an ongoing residential community in Indore with landscaped pocket parks, clubhouse amenities, outdoor recreation and connected green spaces.",

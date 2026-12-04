@@ -1,9 +1,8 @@
 {
   "project": "Oscar Sanctuary",
   "slug": "oscar-sanctuary-indore",
-  "format": "Final-approved architectural JPG renders converted to optimized WebP. The source marked OLD and the In process by BTB folder were intentionally excluded.",
-  "source_total_mb": 13.35,
-  "output_total_mb": 9.91,
+  "format": "Architectural renders from the final-approved JPGs and December 2026 TIFF delivery, converted to optimized WebP.",
+  "output_total_mb": 13.15,
   "assets": [
     {
       "source": "Oscar Sanctuary/Final approved/AERIAL_VIEW_001.jpg",
@@ -31,7 +30,7 @@
       "usage": "gallery"
     },
     {
-      "source": "Oscar Sanctuary/Final approved/POCKET_PARK_005_VIEW_001.jpg",
+      "source": "Oscar Sanctuary Renders/POCKET_PARK_005_VIEW_001_DAY_2026.10.28_HIRES.tif",
       "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-005-view-001.webp",
       "usage": "gallery"
     },
@@ -51,12 +50,12 @@
       "usage": "gallery"
     },
     {
-      "source": "Oscar Sanctuary/Final approved/POCKET_PARK_009_VIEW_002.jpg",
+      "source": "Oscar Sanctuary Renders/POCKET_PARK_009_VIEW_002_DAY_2026.10.28_HIRES.tif",
       "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-009-view-002.webp",
       "usage": "gallery"
     },
     {
-      "source": "Oscar Sanctuary/Final approved/POCKET_PARK_010_VIEWS_003.jpg",
+      "source": "Oscar Sanctuary Renders/POCKET_PARK_010_VIEWS_003_DUSK_2026.10.28_HIRES.tiff",
       "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-010-views-003.webp",
       "usage": "gallery"
     },
@@ -68,7 +67,7 @@
     {
       "source": "Oscar Sanctuary/Final approved/POCKET_PARK_015_VIEW_003.jpg",
       "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-015-view-003.webp",
-      "usage": "gallery"
+      "usage": "alternate render"
     },
     {
       "source": "Oscar Sanctuary/Final approved/POCKET_PARK_016_VIEW_001.jpg",
@@ -86,12 +85,12 @@
       "usage": "gallery"
     },
     {
-      "source": "Oscar Sanctuary/Final approved/POCKET_PARK_019_VIEW_001.jpg",
+      "source": "Oscar Sanctuary Renders/POCKET_PARK_019_VIEW_001_DAY_2026.10.28_HIRES.tif",
       "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-019-view-001.webp",
       "usage": "gallery"
     },
     {
-      "source": "Oscar Sanctuary/Final approved/POCKET_PARK_021&022_VIEW_001.jpg",
+      "source": "Oscar Sanctuary Renders/POCKET_PARK_021&022_VIEW_001_DAY_2026.10.28_HIRES.tif",
       "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-021-and-022-view-001.webp",
       "usage": "gallery"
     },
@@ -99,6 +98,21 @@
       "source": "Oscar Sanctuary/Final approved/POCKET_PARK_007_VIEW_004.jpg",
       "output": "/projects/oscar-sanctuary-indore/hero-mobile-pocket-park.webp",
       "usage": "mobile hero"
+    },
+    {
+      "source": "Oscar Sanctuary Renders/POCKET_PARK_003_VIEW_004_TWILIGHT_2026.10.28_HIRES.tif",
+      "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-003-view-004-twilight.webp",
+      "usage": "gallery"
+    },
+    {
+      "source": "Oscar Sanctuary Renders/POCKET_PARK_015_VIEW_DAY_2026.10.28_HIRES_FINAL.tif",
+      "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-015-day.webp",
+      "usage": "gallery"
+    },
+    {
+      "source": "Oscar Sanctuary Renders/OSCAR CENTURY_POCKET_PARK_001_TWILIGHT_2026.11.03_HIRES.tif",
+      "output": "/projects/oscar-sanctuary-indore/gallery-pocket-park-001-twilight.webp",
+      "usage": "gallery"
     }
   ]
 }

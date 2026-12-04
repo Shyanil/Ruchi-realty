@@ -647,7 +647,8 @@ function normalizeProjectSubpage(project, sp, fallbackSp = null) {
     .map((img, index) => ({ ...img, alt: img.alt || fallbackItems[index]?.alt || "", category: img.category || fallbackItems[index]?.category || "", src: assetUrl(imageSource(img)), largeSrc: assetUrl(largeImageSource(img) || largeImageSource(fallbackItems[index]) || ""), fallbackSrc: assetUrl(imageSource(fallbackItems[index])) }));
   const remoteGalleryImages = isOscarBillionaires ? [] : normalizeImages(sp?.galleryImages || [], fallbackSp?.galleryImages || []);
   const fallbackGalleryImages = normalizeImages(fallbackSp?.galleryImages || []);
-  const rawGalleryImages = [...remoteGalleryImages, ...fallbackGalleryImages].filter((img, index, items) => items.findIndex((candidate) => candidate.src === img.src || (candidate.alt && candidate.alt === img.alt)) === index);
+  const gallerySources = isOscarSanctuary ? [...fallbackGalleryImages, ...remoteGalleryImages] : [...remoteGalleryImages, ...fallbackGalleryImages];
+  const rawGalleryImages = gallerySources.filter((img, index, items) => items.findIndex((candidate) => candidate.src === img.src || (candidate.alt && candidate.alt === img.alt)) === index);
   const isConstructionImage = (img) => /construction|progress|update/i.test(String(img?.category || ""));
   const galleryImages = rawGalleryImages.filter((img) => !isConstructionImage(img));
   const constructionUpdates = [...normalizeImages(sp?.constructionUpdates || [], fallbackSp?.constructionUpdates || []), ...normalizeImages(custom.constructionUpdates, fallbackCustom.constructionUpdates), ...rawGalleryImages.filter(isConstructionImage)]
@@ -698,11 +699,11 @@ function normalizeProjectSubpage(project, sp, fallbackSp = null) {
     shoppingCentres: normalizeLocationItems(sp?.shoppingCentres?.length ? sp.shoppingCentres : fallbackSp?.shoppingCentres),
     galleryImages,
     constructionUpdates,
-    brochureUrl: assetUrl(sp?.brochureUrl || ""),
+    brochureUrl: assetUrl((isOscarSanctuary ? fallbackSp?.brochureUrl : "") || sp?.brochureUrl || ""),
     reraNumber,
     faqs,
     relatedProjectSlugs: clean(sp?.relatedProjectSlugs, (item) => typeof item === "string" && item.trim()),
-    ctaLabels: { brochure: sp?.ctaLabels?.brochure || "Download Brochure", visit: sp?.ctaLabels?.visit || "Schedule a Site Visit" },
+    ctaLabels: { brochure: (isOscarSanctuary ? fallbackSp?.ctaLabels?.brochure : "") || sp?.ctaLabels?.brochure || "Download Brochure", visit: sp?.ctaLabels?.visit || "Schedule a Site Visit" },
     ogImage: assetUrl((isOscarBillionaires ? fallbackSp?.heroBg : "") || sp?.ogImage || sp?.heroBg || project?.image_url || ""),
     metaTitle: (isOscarBillionaires ? fallbackSp?.metaTitle : "") || sp?.metaTitle || `${title} | Ruchi Realty`,
     metaDescription: (isOscarBillionaires ? fallbackSp?.metaDescription : "") || sp?.metaDescription || description,
@@ -827,6 +828,10 @@ function SectionNav({ data, visible = false }) {
 function BrochurePopup({ data, onClose }) {
   const [sent, setSent] = useState(false);
   const deliverBrochure = () => {
+    if (data.slug === "oscar-sanctuary-indore" && data.brochureUrl) {
+      window.location.assign(data.brochureUrl);
+      return;
+    }
     setSent(true);
     if (!data.brochureUrl) return;
     const link = document.createElement("a");
