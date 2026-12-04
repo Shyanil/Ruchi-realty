@@ -9,6 +9,7 @@ import { CardArrow } from "../components/ProjectsSection";
 import LeadCaptureFlow, { inferLeadCity } from "../components/LeadCaptureFlow";
 import { PROJECTS } from "../data/projects";
 import { useServerData } from "../server-data";
+import { heroVideoEmbedUrl } from "../utils/heroVideo";
 import { ORGANIZATION_ID, absoluteUrl, breadcrumbSchema, faqSchema } from "../data/structuredData";
 import { OSCAR_PRIDE_FALLBACK } from "../data/oscarPride";
 import { OSCAR_PALACE_FALLBACK } from "../data/oscarPalace";
@@ -673,7 +674,7 @@ function normalizeProjectSubpage(project, sp, fallbackSp = null) {
     heroMobileUrl: assetUrl((isAngelica || isOscarPalace || isOscarSanctuary || isOscarBillionaires || isSaatvikGreen || isAnandVihar || isRuchiEnclave || isLifescapesBhopal ? fallbackCustom.heroMobileUrl || fallbackSp?.heroMobileUrl : "") || custom.heroMobileUrl || sp?.heroMobileUrl || ""),
     heroImagePosition: sp?.heroImagePosition || "center center",
     heroImageFit: ["cover", "contain"].includes(sp?.heroImageFit) ? sp.heroImageFit : "cover",
-    heroMedia: isOscarPalace ? null : custom.heroMedia,
+    heroMedia: custom.heroMedia,
     status,
     overviewImage: assetUrl((isOscarPalace || isOscarBillionaires ? fallbackSp?.overviewImage : "") || sp?.overviewImage || fallbackSp?.overviewImage || ""),
     overviewParagraphs: clean(sp?.overviewParagraphs, (item) => typeof item === "string" && item.trim()),
@@ -822,6 +823,35 @@ function SectionNav({ data, visible = false }) {
         ))}
       </div></div>
     </nav>
+  );
+}
+
+function HeroVideo({ media, title }) {
+  const desktopUrl = media?.type === "youtube_video" ? heroVideoEmbedUrl(media.url) : "";
+  const mobileUrl = media?.type === "youtube_video" ? heroVideoEmbedUrl(media.mobileUrl) || desktopUrl : "";
+  const [viewport, setViewport] = useState(null);
+  const hasVideo = Boolean(desktopUrl || mobileUrl);
+
+  useEffect(() => {
+    if (!hasVideo) return;
+    const mobile = window.matchMedia("(max-width: 720px)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setViewport(reducedMotion.matches ? null : mobile.matches ? "mobile" : "desktop");
+    update();
+    mobile.addEventListener("change", update);
+    reducedMotion.addEventListener("change", update);
+    return () => {
+      mobile.removeEventListener("change", update);
+      reducedMotion.removeEventListener("change", update);
+    };
+  }, [hasVideo]);
+
+  const src = viewport === "mobile" ? mobileUrl : viewport === "desktop" ? desktopUrl : "";
+  if (!src) return null;
+  return (
+    <div className="project-hero-video" aria-hidden="true">
+      <iframe className="osc-hero__video" src={src} title={`${title} hero video`} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" tabIndex={-1} />
+    </div>
   );
 }
 
@@ -1248,7 +1278,7 @@ export default function GenericProjectPage({ slugOverride = "" }) {
       <Nav onContact={onBrochure} hidden={brochurePopup || heroPassed} solid={useSplitHero} />
       <main>
         <header className={`osc-hero ${useSplitHero ? `victoria-hero project-hero--${data.slug}` : String()}`} data-screen-label={data.title}>
-          <div className={`osc-hero__bg project-hero-media project-hero-media--${data.heroImageFit}`} style={{ "--project-hero-position": data.heroImagePosition }}><picture>{data.heroMobileUrl ? <source media="(max-width: 720px)" srcSet={data.heroMobileUrl} /> : null}<img decoding="async" loading="eager" src={data.heroBg} alt={`${data.title} project view`} fetchpriority="high" onError={(event) => { const fallbackSrc = data.heroFallbackBg; if (fallbackSrc && event.currentTarget.src !== new URL(fallbackSrc, window.location.origin).href) { event.currentTarget.parentElement?.querySelectorAll("source").forEach((source) => source.removeAttribute("srcset")); event.currentTarget.src = fallbackSrc; } }} /></picture>{data.heroMedia?.type === "youtube_video" && data.heroMedia.url ? <iframe className="osc-hero__video" src={data.heroMedia.url} title={`${data.title} hero video`} allow="autoplay; encrypted-media" tabIndex="-1" aria-hidden="true" /> : null}</div>
+          <div className={`osc-hero__bg project-hero-media project-hero-media--${data.heroImageFit}`} style={{ "--project-hero-position": data.heroImagePosition }}><picture>{data.heroMobileUrl ? <source media="(max-width: 720px)" srcSet={data.heroMobileUrl} /> : null}<img decoding="async" loading="eager" src={data.heroBg} alt={`${data.title} project view`} fetchpriority="high" onError={(event) => { const fallbackSrc = data.heroFallbackBg; if (fallbackSrc && event.currentTarget.src !== new URL(fallbackSrc, window.location.origin).href) { event.currentTarget.parentElement?.querySelectorAll("source").forEach((source) => source.removeAttribute("srcset")); event.currentTarget.src = fallbackSrc; } }} /></picture><HeroVideo media={data.heroMedia} title={data.title} /></div>
           <div className="osc-hero__overlay"></div>
           <div className="osc-hero__sig" aria-hidden="true"></div>
           {useSplitHero ? <div className={`rr-wrap victoria-hero__form-wrap`}><HeroEnquiryForm data={data} /></div> : <div className="rr-wrap osc-hero__wrap">

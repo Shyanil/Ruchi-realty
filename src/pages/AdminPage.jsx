@@ -4,6 +4,7 @@ import AdminShell, { showAdminToast } from "../components/admin/AdminShell";
 import AdminDashboard from "../components/admin/AdminDashboard";
 import RichTextEditor from "../components/admin/RichTextEditor";
 import { normalizeRichTextHtml, plainTextFromRichText } from "../utils/richText";
+import { heroYouTubeId } from "../utils/heroVideo";
 
 const toJSON = (value) => {
   try { return JSON.stringify(value, null, 2); } catch { return ""; }
@@ -17,6 +18,7 @@ function extractSpecsAndCustomData(specifications) {
   let gmbReviews = null;
   let videoSection = null;
   let heroMobileUrl = "";
+  let heroMedia = null;
   let companyLogoUrl = "";
   let gmbGoogleIconUrl = "";
   let gmbStarIconUrl = "";
@@ -29,6 +31,8 @@ function extractSpecsAndCustomData(specifications) {
       try { gmbReviews = JSON.parse(s.desc); } catch (e) {}
     } else if (s.title === "__video_section__") {
       try { videoSection = JSON.parse(s.desc); } catch (e) {}
+    } else if (s.title === "__hero_media__") {
+      try { heroMedia = JSON.parse(s.desc); } catch (e) {}
     } else if (s.title === "__hero_mobile_url__") {
       heroMobileUrl = s.desc;
     } else if (s.title === "__company_logo_url__") {
@@ -53,6 +57,7 @@ function extractSpecsAndCustomData(specifications) {
     gmbReviews,
     videoSection,
     heroMobileUrl,
+    heroMedia,
     companyLogoUrl,
     gmbGoogleIconUrl,
     gmbStarIconUrl,
@@ -79,6 +84,8 @@ const emptyProject = {
   heroLogo: "",
   heroBg: "",
   heroMobileUrl: "",
+  heroDesktopVideoUrl: "",
+  heroMobileVideoUrl: "",
   heroImagePosition: "center center",
   heroImageFit: "cover",
   overviewImage: "",
@@ -921,6 +928,8 @@ function ProjectsAdmin() {
       amenities: sp?.amenities || [],
       specifications: extracted.specifications || [],
       heroMobileUrl: sp?.heroMobileUrl || extracted.heroMobileUrl || "",
+      heroDesktopVideoUrl: extracted.heroMedia?.url || "",
+      heroMobileVideoUrl: extracted.heroMedia?.mobileUrl || "",
       heroImagePosition: sp?.heroImagePosition || "center center",
       heroImageFit: sp?.heroImageFit || "cover",
       overviewImage: sp?.overviewImage || "",
@@ -978,6 +987,13 @@ function ProjectsAdmin() {
       alert(`Please complete the ${missingField[1]} before saving.`);
       return;
     }
+    const desktopHeroVideo = form.heroDesktopVideoUrl.trim();
+    const mobileHeroVideo = form.heroMobileVideoUrl.trim();
+    if ([desktopHeroVideo, mobileHeroVideo].some((url) => url && !heroYouTubeId(url))) {
+      setEditorTab("media");
+      alert("Enter a valid YouTube video link for each hero video, or leave the field blank.");
+      return;
+    }
     setUpdating(true);
     try {
       const overviewHtml = normalizeRichTextHtml(overviewText);
@@ -997,6 +1013,10 @@ function ProjectsAdmin() {
       const specsWithCustom = [
         ...(form.specifications || []),
         { title: "__hero_mobile_url__", desc: form.heroMobileUrl || "" },
+        ...(desktopHeroVideo || mobileHeroVideo ? [{
+          title: "__hero_media__",
+          desc: JSON.stringify({ type: "youtube_video", url: desktopHeroVideo, mobileUrl: mobileHeroVideo }),
+        }] : []),
         { title: "__company_logo_url__", desc: form.companyLogoUrl || "" },
         { title: "__gmb_google_icon_url__", desc: form.gmbGoogleIconUrl || "" },
         { title: "__gmb_star_icon_url__", desc: form.gmbStarIconUrl || "" },
@@ -1249,6 +1269,8 @@ function ProjectsAdmin() {
             <AdminImageUpload label="Hero logo only" value={form.heroLogo} onChange={(v) => set("heroLogo", v)} />
             <AdminImageUpload label="Hero background landscape" value={form.heroBg} onChange={(v) => set("heroBg", v)} />
             <AdminImageUpload label="Optional mobile hero image" value={form.heroMobileUrl} onChange={(v) => set("heroMobileUrl", v)} />
+            <AdminField label="Desktop hero YouTube URL"><input inputMode="url" value={form.heroDesktopVideoUrl} onChange={(e) => set("heroDesktopVideoUrl", e.target.value)} placeholder="https://www.youtube.com/watch?v=…" /><small className="admin-field-hint">Optional. Use a video with embedding enabled. It plays muted on page load.</small></AdminField>
+            <AdminField label="Mobile hero YouTube URL"><input inputMode="url" value={form.heroMobileVideoUrl} onChange={(e) => set("heroMobileVideoUrl", e.target.value)} placeholder="https://youtu.be/…" /><small className="admin-field-hint">Optional. If blank, mobile uses the desktop video when available.</small></AdminField>
             <AdminField label="Hero image focal position"><input value={form.heroImagePosition} onChange={(e) => set("heroImagePosition", e.target.value)} placeholder="center center, 50% 30%, left center" /></AdminField>
             <AdminField label="Hero image fit"><select value={form.heroImageFit} onChange={(e) => set("heroImageFit", e.target.value)}><option value="cover">Cover — fill hero</option><option value="contain">Contain — preserve entire image</option></select></AdminField>
 

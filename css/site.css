@@ -1942,7 +1942,8 @@ body.nav-locked { overflow: hidden; overscroll-behavior: contain; touch-action: 
   object-fit: cover;
 }
 
-.osc-hero__video { position: absolute; top: 50%; left: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); border: 0; transform: translate(-50%, -50%); pointer-events: none; }
+.project-hero-video { position: absolute; inset: 0; container-type: size; overflow: hidden; pointer-events: none; }
+.project-hero-video .osc-hero__video { position: absolute; top: 50%; left: 50%; width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); max-width: none; border: 0; transform: translate(-50%, -50%); }
 
 .osc-hero__overlay {
   position: absolute;
@@ -4637,8 +4638,7 @@ main .eyebrow { font-size: 15px; }
     background: var(--rr-paper);
   }
 
-  .victoria-hero .osc-hero__overlay,
-  .victoria-hero .osc-hero__video {
+  .victoria-hero .osc-hero__overlay {
     display: none;
   }
 
