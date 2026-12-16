@@ -186,7 +186,7 @@ function ProjectCarouselFeature({ city, status, go }) {
     );
   }
 
-  const VISIBLE_COUNT = 2;
+  const VISIBLE_COUNT = 4;
   const total = filteredProjects.length;
 
   const totalPages = Math.ceil(total / VISIBLE_COUNT);
@@ -244,26 +244,22 @@ function ProjectCarouselFeature({ city, status, go }) {
       </div>
 
       <div className="mega-project-carousel__grid">
-        {visibleProjects.map((proj, index) => (
+        {visibleProjects.map((proj) => (
           <a
-            key={proj.name}
+            key={`${proj.name}-${proj.city}`}
             className="mega-project-card"
             href={canonicalHref(proj.url || "Projects.html")}
             onClick={(e) => go(e, proj.url || "Projects.html")}
           >
             <div className="mega-project-card__img-wrap">
               <RImg src={proj.img || IMG_TOWER[0]} alt={proj.name} className="mega-project-card__img" grade priority />
-              <span className={`mega-project-card__badge mega-project-card__badge--${proj.status?.toLowerCase().replace(/\s+/g, '-')}`}>
-                {proj.status}
-              </span>
-              <span className="mega-project-card__number" aria-label={`Project ${currentIndex + index + 1} of ${total}`}>
-                {String(currentIndex + index + 1).padStart(2, "0")}
-              </span>
             </div>
             <div className="mega-project-card__body">
-              <span className="mega-project-card__eyebrow">{proj.type || "Residential"}</span>
               <h4 className="mega-project-card__title">{proj.name}</h4>
               <span className="mega-project-card__loc">{proj.city}</span>
+              <span className={`mega-project-card__status mega-project-card__status--${proj.status?.toLowerCase().replace(/\s+/g, '-')}`}>
+                {proj.status}
+              </span>
             </div>
           </a>
         ))}

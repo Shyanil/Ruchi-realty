@@ -183,6 +183,12 @@ main, section, .rr-wrap, .rr-wrap > * { min-width: 0; }
   height: clamp(330px, 22vw, 370px);
 }
 .mega__inner--projects .mega__blurb { -webkit-line-clamp: 3; }
+.mega__inner--projects:has(.mega-project-carousel) {
+  grid-template-columns: clamp(155px, 15vw, 220px) 155px minmax(0, 1fr);
+  height: auto;
+  min-height: 330px;
+  padding-block: 32px;
+}
 /* Give the About dropdown feature image more visual weight and reduce unused white space. */
 .mega__inner--about { grid-template-columns: minmax(160px, 0.7fr) minmax(160px, 0.75fr) minmax(320px, 1.55fr); gap: clamp(24px, 3vw, 46px); }
 .mega__inner--about .mega-feat { min-height: 270px; }
@@ -258,8 +264,9 @@ main, section, .rr-wrap, .rr-wrap > * { min-width: 0; }
 
 /* ---- Mega Menu Project Carousel ---- */
 .mega-project-feature-pane { min-width: 0; flex: 1; padding-left: clamp(24px, 2.5vw, 42px); }
-.mega-project-carousel { display: flex; flex-direction: column; gap: 12px; height: 100%; }
-.mega-project-carousel__header { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(35,31,32,0.08); }
+.mega-project-feature-pane:has(.mega-project-carousel) { padding-left: 0; }
+.mega-project-carousel { display: flex; flex-direction: column; gap: 14px; }
+.mega-project-carousel__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .mega-project-carousel__title { font-size: 13px; font-weight: var(--rr-w-medium); color: var(--rr-indigo); display: flex; align-items: center; gap: 6px; }
 .mega-project-carousel__count { font-size: 12px; color: rgba(35,31,32,0.5); font-weight: var(--rr-w-regular); }
 .mega-project-carousel__nav { display: flex; align-items: center; gap: 8px; }
@@ -267,23 +274,11 @@ main, section, .rr-wrap, .rr-wrap > * { min-width: 0; }
 .mega-project-carousel__arrow { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(46,49,146,0.2); background: #fff; color: var(--rr-indigo); font-size: 16px; line-height: 1; cursor: pointer; transition: all 180ms ease; }
 .mega-project-carousel__arrow:hover:not(:disabled) { background: var(--rr-indigo); color: #fff; border-color: var(--rr-indigo); }
 .mega-project-carousel__arrow:disabled { opacity: 0.35; cursor: not-allowed; }
-.mega-project-carousel__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-.mega-project-card { display: flex; flex-direction: column; background: #fff; border: 1px solid rgba(35,31,32,0.08); border-radius: var(--rr-r-2); overflow: hidden; text-decoration: none; transition: transform 240ms var(--rr-ease), box-shadow 240ms var(--rr-ease); }
-.mega-project-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(24,21,53,0.12); }
-.mega-project-card__img-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #f0f0f5; }
-.mega__inner--projects .mega-project-card__img-wrap { aspect-ratio: 3 / 1; }
-.mega-project-card__img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--rr-ease); }
-.mega-project-card:hover .mega-project-card__img { transform: scale(1.06); }
-.mega-project-card__badge { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: var(--rr-w-medium); letter-spacing: 0.03em; background: rgba(20,20,55,0.78); color: #fff; backdrop-filter: blur(4px); }
-.mega-project-card__badge--ready-to-move { background: rgba(34,139,34,0.85); }
-.mega-project-card__badge--ongoing { background: rgba(46,49,146,0.85); }
-.mega-project-card__badge--upcoming { background: rgba(212,140,0,0.85); }
-.mega-project-card__number { position:absolute; top:8px; right:8px; display:grid; place-items:center; min-width:30px; height:26px; padding:0 7px; border:1px solid rgba(255,255,255,.36); border-radius:999px; background:rgba(20,18,26,.64); color:#fff; font-size:10px; font-weight:var(--rr-w-medium); letter-spacing:.12em; line-height:1; box-shadow:0 5px 16px rgba(0,0,0,.14); backdrop-filter:blur(6px); }
-.mega-project-card__body { padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
-.mega-project-card__eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(35,31,32,0.5); font-weight: var(--rr-w-medium); }
-.mega-project-card__title { font-size: 15px; font-weight: var(--rr-w-medium); color: var(--rr-ink); margin: 0; line-height: 1.2; }
-.mega-project-card__loc { font-size: 12px; color: rgba(35,31,32,0.65); }
-.mega-project-empty { padding: 32px 0; text-align: center; color: rgba(35,31,32,0.5); font-size: 13px; }
+.mega-project-carousel__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 20px); }
+.mega-project-card { display: flex; flex-direction: column; text-decoration: none; }
+.mega-project-card:hover .mega-project-card__title,
+.mega-project-card:focus-visible .mega-project-card__title { color: var(--rr-indigo); }
+.mega-project-card__img-wrap { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; }
 .mega-feats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
 .mega-feats .mega-feat { min-height: 260px; }
 .mega-feats .mega-feat__body { padding: 16px; }
@@ -299,17 +294,16 @@ main, section, .rr-wrap, .rr-wrap > * { min-width: 0; }
 .mega-feat--brand .mega-feat__sig { position: absolute; right: -14%; top: -20%; width: 58%; aspect-ratio: 2110/2481; background: url("/assets/signature-mark.webp") center/contain no-repeat; opacity: 0.55; pointer-events: none; }
 .mega-feat__eyebrow { position: relative; z-index: 2; font-size: 9.5px; font-weight: var(--rr-w-medium); letter-spacing: 0.2em; text-transform: uppercase; color: var(--rr-lime); }
 .mega-feat__title { position: relative; z-index: 2; font-size: 21px; font-weight: var(--rr-w-light); letter-spacing: -0.01em; line-height: 1.12; color: #fff; }
-.mega-project-card__img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--rr-ease); }
-.mega-project-card:hover .mega-project-card__img { transform: scale(1.06); }
-.mega-project-card__badge { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: var(--rr-w-medium); letter-spacing: 0.03em; background: rgba(20,20,55,0.78); color: #fff; backdrop-filter: blur(4px); }
-.mega-project-card__badge--ready-to-move { background: rgba(34,139,34,0.85); }
-.mega-project-card__badge--ongoing { background: rgba(46,49,146,0.85); }
-.mega-project-card__badge--upcoming { background: rgba(212,140,0,0.85); }
-.mega-project-card__number { position:absolute; top:8px; right:8px; display:grid; place-items:center; min-width:30px; height:26px; padding:0 7px; border:1px solid rgba(255,255,255,.36); border-radius:999px; background:rgba(20,18,26,.64); color:#fff; font-size:10px; font-weight:var(--rr-w-medium); letter-spacing:.12em; line-height:1; box-shadow:0 5px 16px rgba(0,0,0,.14); backdrop-filter:blur(6px); }
-.mega-project-card__body { padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
-.mega-project-card__eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(35,31,32,0.5); font-weight: var(--rr-w-medium); }
-.mega-project-card__title { font-size: 15px; font-weight: var(--rr-w-medium); color: var(--rr-ink); margin: 0; line-height: 1.2; }
+.mega-project-card__img { width: 100%; height: 100%; }
+.mega-project-card__img .rimg__img { object-fit: contain; transform: scale(1.12); transition: transform 280ms var(--rr-ease); }
+.mega-project-card:hover .rimg__img,
+.mega-project-card:focus-visible .rimg__img { transform: scale(1.16); }
+.mega-project-card__body { padding-top: 9px; display: flex; flex-direction: column; gap: 3px; }
+.mega-project-card__title { font-size: 15px; font-weight: var(--rr-w-medium); color: var(--rr-ink); margin: 0; line-height: 1.2; transition: color 180ms var(--rr-ease); }
 .mega-project-card__loc { font-size: 12px; color: rgba(35,31,32,0.65); }
+.mega-project-card__status { margin-top: 2px; color: var(--rr-indigo); font-size: 11px; font-weight: var(--rr-w-medium); }
+.mega-project-card__status--ready-to-move { color: #276341; }
+.mega-project-card__status--upcoming { color: #805607; }
 .mega-project-empty { padding: 32px 0; text-align: center; color: rgba(35,31,32,0.5); font-size: 13px; }
 .mega-feats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
 .mega-feats .mega-feat { min-height: 260px; }

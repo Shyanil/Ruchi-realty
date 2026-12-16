@@ -9,7 +9,7 @@ export function About() {
           <Reveal className="about-media">
             <RImg src={HERO_IMG.about} alt="A family at home" className="about-img" />
             <RImg src={IMG_TOWER[0]} alt="A Ruchi Realty residence" className="about-img-3" />
-            <RImg src={HERO_IMG.aboutAlt} alt="A bright, lived-in room" className="about-img-2" />
+            <RImg src={HERO_IMG.aboutAlt} alt="One Rajarhat high-rise residences in Kolkata" className="about-img-2" />
           </Reveal>
           <div className="about-copy section-intro--left">
             <Reveal>
