@@ -28,7 +28,7 @@ const IMG_PEOPLE = [
 ];
 
 const STATS = [
-  { num: 15, suffix: " Mn+", label: "Area developed (1,55,27,920 sq. ft.)" },
+  { num: 15, suffix: "Mn+", label: "Area developed (15Mn+)" },
   { num: 18, suffix: "+ Years", label: "In real estate, creating places people value." },
   { num: 3, suffix: " Cities", label: "Kolkata, Indore and Bhopal." },
   { num: 17, suffix: "+", label: "Projects" },
@@ -301,7 +301,8 @@ const BLOG = [
 
 const HERO_IMG = {
   about: "assets/about-family.webp",
-  aboutAlt: "/assets/projects/one-rajarhat.webp",
+  aboutCorner: "/assets/projects/one-rajarhat.webp",
+  aboutAlt: "/assets/about-home-1.webp",
   testimonial: "https://images.unsplash.com/photo-1611095973763-414019e72400?auto=format&fit=crop&w=1200&q=80",
   contact: "https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=1200&q=80",
 };
