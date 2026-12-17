@@ -5,6 +5,7 @@ import { LOCAL_SEO_PAGE_LIST } from '../data/localSeoPages';
 import { normalizeBlog } from '../services/blogService';
 import { normalizeGallery } from '../services/mediaService';
 import { GALLERY_MEDIA } from '../data/galleryMedia';
+import { resolvePublicTeamMembers } from '../data/teamMembers';
 
 const staticPaths = new Set(['/', '/about', '/projects', '/blogs', '/careers', '/contact', '/privacy-policy', '/disclaimer', '/media', '/media/gallery', '/media/press-releases', '/media/events-awards', '/admin', '/Admin.html', '/About.html', '/Projects.html', '/Careers.html']);
 const localPaths = new Set(LOCAL_SEO_PAGE_LIST.map((page) => page.path));
@@ -50,6 +51,10 @@ function normalizeSubpage(row) {
 }
 
 export async function loadPageData(path) {
+  if (path === '/about' || path === '/About.html') {
+    const records = await supabaseRows('team_members', { is_visible: 'eq.true', order: 'sort_order.asc,created_at.asc' });
+    return { teamMembers: resolvePublicTeamMembers(records) };
+  }
   if (path === '/careers' || path === '/Careers.html') {
     const jobs = await supabaseRows('career_jobs', { is_active: 'eq.true', order: 'sort_order.asc.nullslast,created_at.desc' });
     return { jobs: Array.isArray(jobs) ? jobs.map((job) => ({ ...job, dropdownVal: job.dropdown_val || `${job.title || ''}, ${job.dept || ''}` })) : [] };

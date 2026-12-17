@@ -930,6 +930,110 @@
     return `${CONFIG.supabaseUrl}/storage/v1/object/public/${bucket}/${path}`;
   };
 
+  const normalizeTeamImageUrl = (value = "") => {
+    const raw = String(value || "").trim();
+    if (!raw) return "/assets/logo-mark.webp";
+    if (/^(https?:)?\/\//i.test(raw) || raw.startsWith("/") || raw.startsWith("data:")) return raw;
+    return `/${raw.replace(/^\.?\//, "")}`;
+  };
+
+  const normalizeTeamMember = (member = {}, index = 0) => {
+    const image = normalizeTeamImageUrl(member.image_url || member.img);
+    const bio = String(member.bio || "").trim();
+    const fullBio = String(member.full_bio || member.fullBio || bio).trim();
+    const isVisible = member.is_visible !== undefined ? member.is_visible !== false : !member.hidden;
+    return {
+      id: member.id || uid(),
+      slug: member.slug || slugify(member.name || ""),
+      name: String(member.name || "").trim(),
+      role: String(member.role || "").trim(),
+      image_url: image,
+      img: image,
+      bio,
+      full_bio: fullBio,
+      fullBio,
+      is_visible: isVisible,
+      sort_order: toOrder(member.sort_order) ?? index,
+      created_at: member.created_at || "",
+      updated_at: member.updated_at || "",
+    };
+  };
+
+  const teamMemberPayload = (member = {}, fallbackSlug = "") => {
+    const name = String(member.name || "").trim();
+    const slug = slugify(member.slug || fallbackSlug || name) || `team-member-${uid().slice(0, 6)}`;
+    const bio = String(member.bio || "").trim();
+    const fullBio = String(member.full_bio || member.fullBio || bio).trim();
+    const imageUrl = normalizeTeamImageUrl(member.image_url || member.img);
+    return {
+      slug,
+      name,
+      role: String(member.role || "").trim(),
+      image_url: imageUrl,
+      bio,
+      full_bio: fullBio,
+      is_visible: member.is_visible !== false,
+      sort_order: toOrder(member.sort_order) ?? 0,
+    };
+  };
+
+  const teamService = {
+    async getAll() {
+      const result = await rest("team_members", { select: "*", order: "sort_order.asc,created_at.asc" }, { auth: true });
+      return result.error ? result : { data: (result.data || []).map(normalizeTeamMember), error: null };
+    },
+    async getPublic() {
+      const result = await rest("team_members", { select: "*", is_visible: "eq.true", order: "sort_order.asc,created_at.asc" });
+      return result.error ? result : { data: (result.data || []).map(normalizeTeamMember), error: null };
+    },
+    async create(memberData) {
+      let payload = teamMemberPayload(memberData);
+      let result = await rest("team_members", { select: "*" }, {
+        method: "POST",
+        auth: true,
+        headers: { Prefer: "return=representation" },
+        json: payload,
+      });
+      if (result.error && /duplicate key|team_members_slug/i.test(result.error.message || "") && !String(memberData.slug || "").trim()) {
+        payload = { ...payload, slug: `${payload.slug}-${uid().slice(0, 6)}` };
+        result = await rest("team_members", { select: "*" }, {
+          method: "POST",
+          auth: true,
+          headers: { Prefer: "return=representation" },
+          json: payload,
+        });
+      }
+      return result.error ? result : { data: normalizeTeamMember(result.data?.[0]), error: null };
+    },
+    async update(id, memberData) {
+      const payload = teamMemberPayload(memberData);
+      const result = await rest("team_members", { id: `eq.${id}`, select: "*" }, {
+        method: "PATCH",
+        auth: true,
+        headers: { Prefer: "return=representation" },
+        json: payload,
+      });
+      return result.error ? result : { data: normalizeTeamMember(result.data?.[0]), error: null };
+    },
+    async remove(id) {
+      return rest("team_members", { id: `eq.${id}` }, { method: "DELETE", auth: true });
+    },
+    async seedDefaults(members = []) {
+      const rows = (Array.isArray(members) ? members : []).map((member, index) => ({
+        ...teamMemberPayload(member),
+        sort_order: toOrder(member.sort_order) ?? index,
+      }));
+      if (!rows.length) return { data: [], error: null };
+      const result = await rest("team_members", { on_conflict: "slug", select: "*" }, {
+        method: "POST",
+        auth: true,
+        headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+        json: rows,
+      });
+      return result.error ? result : { data: (result.data || []).map(normalizeTeamMember), error: null };
+    },
+  };
+
   window.RuchiBackend = {
     config: CONFIG,
     mode: CONFIG.mode,
@@ -942,6 +1046,7 @@
     careers: careerService,
     careerApplications: careerApplicationsService,
     projectSubpages: projectSubpagesService,
+    team: teamService,
     syncPublicProjects,
     uploadImage,
     deleteImage,

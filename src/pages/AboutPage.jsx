@@ -3,6 +3,8 @@ import Nav from "../components/Nav";
 import { Footer } from "../components/Footer";
 import { Reveal, RImg } from "../components/shared";
 import SEO from "../components/SEO";
+import { useServerData } from "../server-data";
+import { resolvePublicTeamMembers } from "../data/teamMembers";
 
 const LEDGER_ITEMS = [
   {
@@ -63,52 +65,6 @@ const ABOUT_PROJECTS = {
     { name: "Ruchi Lifescapes", desc: "Mixed-use residential development on Hoshangabad Road with plots, duplexes, villas, and apartments across 85 acres.", status: "Completed", img: "assets/projects/ruchi-lifescapes-bhopal.webp", url: "/projects/lifescapes-bhopal" }
   ]
 };
-
-const TEAM_MEMBERS = [
-  {
-    name: "Mr. Manish Shahra",
-    role: "Managing Director",
-    img: "uploads/manish-shahra.webp",
-    bio: "Industrial Production Engineering graduate with a Master's in Management from IMS Indore. He brings vast experience across agri-commodities, edible oils, dairy, real estate, wind energy, infrastructure, power, mining, housing development, and international trade.",
-    fullBio: "Mr. Manish Shahra is the Managing Director of Ruchi Realty. He holds a degree in Industrial Production Engineering and a Master's in Management from IMS Indore. Over the past few decades, he has spearheaded the diversification of the Ruchi Group into real estate, infrastructure, green wind energy, power generation, mining, and international trade. His visionary leadership has driven the company's expansion into tier-1 and tier-2 Indian cities, establishing Ruchi Realty as a pioneer in quality housing and integrated residential developments."
-  },
-  {
-    name: "Mr. Rishabh Mahajan",
-    role: "Executive Director",
-    img: "uploads/rishabh-mahajan.webp",
-    bio: "A Chartered Accountant with deep experience in finance and commercial operations. He has played an instrumental role in the growth of Ruchi Realty and its expansion across multiple locations in India.",
-    fullBio: "Mr. Rishabh Mahajan serves as Executive Director at Ruchi Realty. A qualified Chartered Accountant, he oversees corporate finance, commercial operations, and legal compliance. Mr. Mahajan has been key to establishing robust financial controls and raising capital for various residential and commercial flagships. Under his stewardship, the company has completed projects with tight financial discipline and optimized handovers, building a solid foundation of trust with institutional partners and homeowners alike."
-  },
-  {
-    name: "Ms. Sonakshi Shahra",
-    role: "Executive Director",
-    img: "uploads/sonakshi-shahra.webp",
-    bio: "A new-generation real estate leader with a Bachelor's degree in Real Estate from New York University and a Master's degree from ISB Hyderabad. She brings global education, strategic thinking, and a strong understanding of modern real estate markets.",
-    fullBio: "Ms. Sonakshi Shahra brings global expertise and new-age strategy to Ruchi Realty. She completed her Bachelor's degree in Real Estate at New York University (NYU) and earned her Master's degree from the Indian School of Business (ISB), Hyderabad. At Ruchi Realty, Ms. Shahra leads project strategy, corporate communications, and digital transformation. She is dedicated to bringing architectural innovation, customer-centric software tools, and sustainable building systems to all upcoming residential developments, aligning the brand with global luxury standards."
-  },
-  {
-    name: "Mr. Nimishek Ved",
-    role: "Director",
-    img: "uploads/nimishek-ved.webp",
-    bio: "A Chartered Accountant and all-India rank holder with more than 24 years of experience across infrastructure, dairy, real estate, telecom, mergers and acquisitions, transaction advisory, IBC matters, and business strategy.",
-    fullBio: "Mr. Nimishek Ved is a Director at Ruchi Realty. He is an all-India rank holder Chartered Accountant with a distinguished career of over 24 years. His extensive background spans corporate restructuring, transaction advisory, mergers and acquisitions, telecommunications, and strategic business planning. His legal and strategic insights guide Ruchi Realty's corporate governance, joint ventures, and long-term land acquisition policies, steering the organization through responsible, risk-managed expansion."
-  },
-  {
-    name: "Mr. Niroj Mishra",
-    role: "Chief Executive Officer",
-    img: "uploads/niroj-mishra.webp",
-    bio: "A certified business assessor and civil engineering professional with around 21 years of experience across business development, construction management, project management, contract management, marketing, sales, safety, quality, and operations.",
-    fullBio: "Mr. Niroj Mishra is the Chief Executive Officer (CEO) of Ruchi Realty. A civil engineering professional and certified business assessor, he holds more than 21 years of experience in real estate and infrastructure development. He leads the operational machinery of the firm, supervising everything from architectural feasibility studies and raw material audits to site safety, contract administration, and sales execution. His disciplined approach ensures that projects meet rigorous quality benchmarks and safety standard protocols."
-  },
-  {
-    name: "Mr. Akshay Chandre",
-    hidden: true,
-    role: "Asst. V.P. Sales, Marketing & CRM",
-    img: "uploads/akshay-chandre.webp",
-    bio: "A real estate professional with over 20 years of expertise in sales, marketing, business strategy, and CRM across residential, commercial, retail, and plotted developments. He has worked with leading brands including Mahindra Lifespaces and Tata Realty.",
-    fullBio: "Mr. Akshay Chandre leads the Sales, Marketing, and Customer Relationship Management (CRM) divisions at Ruchi Realty. With over 20 years of hands-on expertise in the real estate sector, he has previously managed portfolios for prominent developers including Tata Realty and Mahindra Lifespaces. Mr. Chandre focuses on aligning sales strategies with customer expectations and establishing premium post-possession support teams, ensuring that Ruchi Realty's dedication to buyers is felt long after the keys are delivered."
-  }
-];
 
 const ABOUT_SCHEMAS = [
   {
@@ -463,13 +419,13 @@ function TeamModal({ member, onClose }) {
         </button>
         <div className="ab-modal__layout">
           <div className="ab-modal__media">
-            <img src={member.img} alt={member.name} className="ab-modal__img" loading="eager" decoding="async" />
+            <img src={member.img || member.image_url} alt={member.name} className="ab-modal__img" loading="eager" decoding="async" />
           </div>
           <div className="ab-modal__content">
             <span className="ab-modal__role">{member.role}</span>
             <h3 className="ab-modal__name">{member.name}</h3>
             <div className="ab-modal__body">
-              <p>{member.fullBio}</p>
+              <p>{member.fullBio || member.full_bio || member.bio}</p>
             </div>
           </div>
         </div>
@@ -479,7 +435,21 @@ function TeamModal({ member, onClose }) {
 }
 
 function AboutTeam() {
+  const serverData = useServerData();
+  const [members, setMembers] = useState(() => resolvePublicTeamMembers(serverData?.teamMembers));
   const [selectedMember, setSelectedMember] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadTeam = async () => {
+      if (!window.RuchiBackend?.team?.getPublic) return;
+      const { data, error } = await window.RuchiBackend.team.getPublic();
+      if (!active || error || !Array.isArray(data) || !data.length) return;
+      setMembers(resolvePublicTeamMembers(data));
+    };
+    loadTeam();
+    return () => { active = false; };
+  }, []);
 
   return (
     <section className="ab-team section-pad" id="team">
@@ -495,10 +465,10 @@ function AboutTeam() {
         </div>
 
         <div className="ab-team-grid">
-          {TEAM_MEMBERS.filter((m) => !m.hidden).map((m, i) => (
-            <Reveal key={m.name} delay={i * 80} className="ab-team-card">
+          {members.map((m, i) => (
+            <Reveal key={m.id || m.slug || m.name} delay={i * 80} className="ab-team-card">
               <div className="ab-team-card__media">
-                <img src={m.img} alt={m.name} className="ab-team-card__img" loading="lazy" decoding="async" />
+                <img src={m.img || m.image_url} alt={m.name} className="ab-team-card__img" loading="lazy" decoding="async" />
               </div>
               <div className="ab-team-card__content">
                 <h3 className="ab-team-card__name">{m.name}</h3>

@@ -29,13 +29,14 @@ function AdminToastHost() {
 
 const NAV_GROUPS = [
   { label: "Main", items: [["dashboard", "Dashboard", "dashboard"]] },
-  { label: "Content", items: [["projects", "Projects", "building"], ["careers", "Careers", "briefcase"], ["leads", "Leads", "users"], ["blogs", "Blogs", "document"], ["media_gallery", "Gallery", "image"], ["media_press", "Press Releases", "document"], ["media_events", "Events & Awards", "award"]] },
+  { label: "Content", items: [["projects", "Projects", "building"], ["team", "Team", "users"], ["careers", "Careers", "briefcase"], ["leads", "Leads", "users"], ["blogs", "Blogs", "document"], ["media_gallery", "Gallery", "image"], ["media_press", "Press Releases", "document"], ["media_events", "Events & Awards", "award"]] },
   { label: "System", items: [["settings", "Settings", "settings"]] },
 ];
 
 const PAGE_META = {
   dashboard: ["Overview", "Monitor content, enquiries and publishing activity."],
   projects: ["Projects", "Manage residential and commercial project content."],
+  team: ["Team", "Manage About.html#team leadership profiles and photos."],
   careers: ["Careers", "Manage open roles and candidate applications."],
   leads: ["Leads", "Review and progress website enquiries."],
   blogs: ["Blogs", "Create, publish and maintain editorial content."],
@@ -70,6 +71,7 @@ async function loadSearchData() {
   const api = window.RuchiBackend;
   const calls = [
     ["projects", "Project", api?.projects?.getAllProjects],
+    ["team", "Team", api?.team?.getAll],
     ["blogs", "Blog", api?.blogs?.getAllBlogs],
     ["careers", "Job", api?.careers?.getAll],
     ["leads", "Lead", api?.leads?.getAllLeads],
@@ -82,7 +84,7 @@ async function loadSearchData() {
       type,
       id: item.id,
       title: item.title || item.name || item.full_name || "Untitled",
-      meta: item.location || item.category || item.dept || item.email || "",
+      meta: item.role || item.location || item.category || item.dept || item.email || "",
     }));
   }));
   return results.flat();
@@ -150,7 +152,7 @@ export default function AdminShell({ tab, onTab, user, onLogout, children }) {
           </div>
           <div className="admin-quick-create">
             <button type="button" className="admin-primary admin-quick-create__button" onClick={() => setQuickOpen((value) => !value)}><AdminIcon name="plus" />Create</button>
-            {quickOpen ? <div className="admin-quick-menu">{[["projects", "New project"], ["careers", "New job"], ["blogs", "New blog"], ["media_gallery", "Upload media"]].map(([id, label]) => <button type="button" key={id} onClick={() => navigate(id)}>{label}</button>)}</div> : null}
+            {quickOpen ? <div className="admin-quick-menu">{[["projects", "New project"], ["team", "New team member"], ["careers", "New job"], ["blogs", "New blog"], ["media_gallery", "Upload media"]].map(([id, label]) => <button type="button" key={id} onClick={() => navigate(id)}>{label}</button>)}</div> : null}
           </div>
         </div>
       </header>

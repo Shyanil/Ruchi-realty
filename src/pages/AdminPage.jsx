@@ -7,6 +7,7 @@ import { normalizeRichTextHtml, plainTextFromRichText } from "../utils/richText"
 import { heroYouTubeId } from "../utils/heroVideo";
 import AmenityIcon from "../components/AmenityIcon";
 import { extraAmenityPresets, resolveAmenityIcon } from "../data/amenityIcons";
+import { DEFAULT_TEAM_MEMBERS } from "../data/teamMembers";
 
 const toJSON = (value) => {
   try { return JSON.stringify(value, null, 2); } catch { return ""; }
@@ -165,6 +166,17 @@ const emptyJob = {
   sort_order: "",
 };
 
+const emptyTeamMember = {
+  name: "",
+  role: "",
+  slug: "",
+  image_url: "",
+  bio: "",
+  full_bio: "",
+  is_visible: true,
+  sort_order: "",
+};
+
 const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship", "Future Opportunity"];
 const PROJECT_EDITOR_TABS = [
   ["overview", "Overview"],
@@ -312,7 +324,7 @@ function uploadErrorMessage(error, label = "image") {
     return "Upload was blocked by Supabase permissions. Confirm the logged-in user has public.profiles.role = admin and the storage policy allows admin uploads.";
   }
   if (/bucket|not found/i.test(text)) {
-    return "Storage bucket is missing. Create the project-images and blog-images buckets from the setup SQL, then try again.";
+    return "Storage bucket is missing. Run backend/sql/25_team_members.sql (or setup SQL) to create the storage bucket, then try again.";
   }
   return text || `Could not upload ${label}.`;
 }
@@ -320,6 +332,7 @@ function uploadErrorMessage(error, label = "image") {
 function uploadGuidance(label = "") {
   const key = label.toLowerCase();
   if (key.includes("logo")) return "Upload only the project/logo mark here. Do not upload a landscape, building, or brochure image in this field.";
+  if (key.includes("team")) return "Upload a leadership portrait photo (JPG, PNG or WebP — auto-converted to WebP) or keep/paste an image path.";
   if (key.includes("background") || key.includes("project image")) return "Upload a landscape/project visual here. Do not upload the logo in this field.";
   if (key.includes("location")) return "Upload a map or location image here.";
   if (key.includes("blog")) return "Upload JPG, PNG or WebP to convert it automatically. Pasted URLs must end in .webp. Leave blank to use the Ruchi Realty logo.";
@@ -345,7 +358,8 @@ function AdminImageUpload({ label, value, onChange }) {
       const safeName = file.name.replace(/\.[^.]+$/, "") + ".webp";
       const webpFile = new File([webpBlob], safeName, { type: "image/webp" });
 
-      const bucket = label.toLowerCase().includes("blog") ? "blog-images" : "project-images";
+      const key = label.toLowerCase();
+      const bucket = key.includes("blog") ? "blog-images" : key.includes("team") ? "team-images" : "project-images";
       const url = await window.RuchiBackend.uploadImage(webpFile, bucket);
       onChange(url);
     } catch (uploadError) {
@@ -1266,7 +1280,7 @@ function ProjectsAdmin() {
           <AdminField label="Feature order"><input inputMode="numeric" pattern="[0-9]*" value={form.feature_order ?? ""} onChange={(event) => set("feature_order", event.target.value.replace(/[^0-9]/g, ""))} placeholder="Homepage featured order, lower first" /></AdminField>
         </div>
         <AdminImageUpload label="Project image" value={form.image_url} onChange={(value) => set("image_url", value)} />
-        <AdminField label="Description"><RichTextEditor value={form.description} onChange={(value) => set("description", value)} placeholder="Write the public project description..." minHeight={150} /></AdminField>
+        <AdminField label="Description"><RichTextEditor value={form.description} onChange={(value) => set("description", value)} placeholder="Write a short project summary..." minHeight={150} /><small className="admin-field-hint">Used for project search and fallback page descriptions. Edit the visible Overview section under Content.</small></AdminField>
         <label className="admin-check"><input type="checkbox" checked={form.featured} onChange={(event) => set("featured", event.target.checked)} /> Featured project</label>
 
         <details className="admin-details" open={!editingId} style={{ marginTop: "24px", width: "100%", maxWidth: "100%", overflow: "hidden" }}>
@@ -2202,6 +2216,255 @@ function CareersAdmin() {
   );
 }
 
+function TeamAdmin() {
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [form, setForm] = useState(emptyTeamMember);
+  const [editingId, setEditingId] = useState(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState("");
+  const editorRef = useRef(null);
+
+  const loadMembers = async () => {
+    setLoading(true);
+    setLoadError("");
+    const result = await window.RuchiBackend.team.getAll();
+    if (result?.error) {
+      setLoadError(result.error.message || "Could not load team members. Run backend/sql/25_team_members.sql in Supabase first.");
+      setMembers([]);
+    } else {
+      setMembers(result?.data || []);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadMembers();
+  }, []);
+
+  const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+
+  const reset = () => {
+    setEditingId(null);
+    setForm(emptyTeamMember);
+    setEditorOpen(false);
+  };
+
+  const openNew = () => {
+    setEditingId(null);
+    setForm({ ...emptyTeamMember, sort_order: members.length });
+    setEditorOpen(true);
+    setTimeout(() => {
+      editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
+
+  const edit = (member) => {
+    setEditingId(member.id);
+    setForm({
+      name: member.name || "",
+      role: member.role || "",
+      slug: member.slug || "",
+      image_url: member.image_url || member.img || "",
+      bio: member.bio || "",
+      full_bio: member.full_bio || member.fullBio || "",
+      is_visible: member.is_visible !== false,
+      sort_order: member.sort_order ?? 0,
+    });
+    setEditorOpen(true);
+    setTimeout(() => {
+      editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (!form.name.trim() || !form.role.trim()) {
+      return showAdminToast("Missing required fields", "Please enter both a name and role.", "error");
+    }
+    setSaving(true);
+    const { error } = editingId
+      ? await window.RuchiBackend.team.update(editingId, form)
+      : await window.RuchiBackend.team.create(form);
+    setSaving(false);
+    if (error) return showAdminToast("Team member save failed", error.message, "error");
+    showAdminToast(editingId ? "Team member updated" : "Team member added", `${form.name} is now saved for About.html#team.`);
+    reset();
+    loadMembers();
+  };
+
+  const toggleVisibility = async (member) => {
+    const { error } = await window.RuchiBackend.team.update(member.id, {
+      ...member,
+      is_visible: !member.is_visible,
+    });
+    if (error) return showAdminToast("Visibility update failed", error.message, "error");
+    showAdminToast(member.is_visible ? "Member hidden" : "Member visible", `${member.name} visibility updated.`);
+    loadMembers();
+  };
+
+  const remove = async (member) => {
+    if (!confirm(`Delete ${member.name} from About.html#team permanently?`)) return;
+    const { error } = await window.RuchiBackend.team.remove(member.id);
+    if (error) return showAdminToast("Delete failed", error.message, "error");
+    await deleteUploadedAsset(member.image_url || member.img);
+    showAdminToast("Team member deleted", `${member.name} was removed.`);
+    if (editingId === member.id) reset();
+    loadMembers();
+  };
+
+  const seedDefaults = async () => {
+    setSaving(true);
+    const { error } = await window.RuchiBackend.team.seedDefaults(DEFAULT_TEAM_MEMBERS);
+    setSaving(false);
+    if (error) return showAdminToast("Import failed", error.message, "error");
+    showAdminToast("Current team imported", "Existing About.html#team profiles are ready to edit.");
+    loadMembers();
+  };
+
+  const filteredMembers = members.filter((member) =>
+    `${member.name} ${member.role} ${member.bio}`.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <section className={`admin-projects-page${editorOpen ? " is-editing" : ""}`}>
+      <div className="admin-collection-head">
+        <div>
+          <span className="admin-section-kicker">About page</span>
+          <h2>Team Members</h2>
+          <p>Update photos, bios, order, or add new leadership members for About.html#team.</p>
+        </div>
+        <div className="admin-header-actions">
+          <button type="button" className="admin-secondary" onClick={() => window.open("/About.html#team", "_blank", "noopener,noreferrer")}>
+            View About#team
+          </button>
+          <button type="button" className="admin-primary" onClick={openNew}>
+            + Add team member
+          </button>
+        </div>
+      </div>
+
+      <div className="admin-pipeline-stats">
+        {[
+          ["Total members", members.length],
+          ["Visible on About", members.filter((m) => m.is_visible !== false).length],
+          ["Hidden", members.filter((m) => m.is_visible === false).length],
+        ].map(([label, value]) => (
+          <article key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </article>
+        ))}
+      </div>
+
+      {loadError ? (
+        <div className="admin-error-state">
+          <strong>Team database table is not ready</strong>
+          <p>{loadError} Run <code>backend/sql/25_team_members.sql</code> in the Supabase SQL Editor, then refresh.</p>
+          <button type="button" onClick={loadMembers}>Retry</button>
+        </div>
+      ) : null}
+
+      <div className="admin-projects-layout">
+        {editorOpen ? (
+          <form ref={editorRef} className="admin-panel admin-blog-editor" onSubmit={save} noValidate>
+            <div className="admin-panel__head">
+              <div>
+                <span className="admin-section-kicker">Team editor</span>
+                <h2>{editingId ? form.name || "Update team member" : "Add team member"}</h2>
+              </div>
+              <div className="admin-header-actions">
+                <button type="button" className="admin-text-btn" onClick={reset}>Close</button>
+                <button className="admin-primary" type="submit" disabled={saving}>
+                  {saving ? "Saving..." : editingId ? "Save changes" : "Add member"}
+                </button>
+              </div>
+            </div>
+            <div className="admin-form-grid">
+              <AdminField label="Full name *">
+                <input required value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Mr. Manish Shahra" />
+              </AdminField>
+              <AdminField label="Role / Designation *">
+                <input required value={form.role} onChange={(e) => set("role", e.target.value)} placeholder="e.g. Managing Director" />
+              </AdminField>
+              <AdminField label="Display order">
+                <input type="number" value={form.sort_order} onChange={(e) => set("sort_order", e.target.value)} placeholder="0" />
+              </AdminField>
+              <AdminField label="URL slug">
+                <input value={form.slug} onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="auto-generated-from-name" />
+              </AdminField>
+            </div>
+            <AdminImageUpload label="Team member photo" value={form.image_url} onChange={(val) => set("image_url", val)} />
+            <AdminField label="Short bio (shown on team card) *">
+              <textarea required rows={3} value={form.bio} onChange={(e) => set("bio", e.target.value)} placeholder="Short leadership summary displayed on the About page card." />
+            </AdminField>
+            <AdminField label="Full bio (shown in Read Full Bio modal)">
+              <textarea rows={5} value={form.full_bio} onChange={(e) => set("full_bio", e.target.value)} placeholder="Detailed biography shown when a visitor clicks Read Full Bio." />
+            </AdminField>
+            <label className="admin-check">
+              <input type="checkbox" checked={form.is_visible} onChange={(e) => set("is_visible", e.target.checked)} />
+              Show on About.html#team
+            </label>
+            <div className="admin-editor-actions">
+              <button type="button" className="admin-text-btn" onClick={reset}>Cancel</button>
+              <button className="admin-primary" type="submit" disabled={saving}>
+                {saving ? "Saving..." : editingId ? "Save changes" : "Add member"}
+              </button>
+            </div>
+          </form>
+        ) : null}
+
+        <div className="admin-panel">
+          <div className="admin-panel__head">
+            <h2>Team Profiles</h2>
+            <div className="admin-header-actions">
+              {!loading && !loadError && members.length === 0 ? (
+                <button type="button" className="admin-secondary" onClick={seedDefaults} disabled={saving}>
+                  Import current team
+                </button>
+              ) : null}
+              <span className="admin-count">{filteredMembers.length}</span>
+            </div>
+          </div>
+          <div className="admin-toolbar">
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search team members by name or role..." />
+          </div>
+          <div className="admin-list">
+            {loading ? (
+              <p className="admin-empty">Loading team members...</p>
+            ) : filteredMembers.length ? (
+              filteredMembers.map((member) => (
+                <article className={`admin-row admin-row--media${member.is_visible === false ? " admin-row--inactive" : ""}`} key={member.id}>
+                  <img decoding="async" loading="lazy" className="admin-thumb" src={member.image_url || member.img || "/assets/logo-mark.webp"} alt={member.name} />
+                  <div>
+                    <strong>{member.name}</strong>
+                    <span>{member.role}</span>
+                    <div className="admin-card-meta">
+                      <span className={`admin-status admin-status--${member.is_visible === false ? "upcoming" : "ready-to-move"}`}>
+                        <i />{member.is_visible === false ? "Hidden" : "Visible"}
+                      </span>
+                      <small>Order #{member.sort_order ?? 0}</small>
+                    </div>
+                  </div>
+                  <div className="admin-actions">
+                    <button type="button" onClick={() => edit(member)}>Edit / Photo</button>
+                    <button type="button" onClick={() => toggleVisibility(member)}>{member.is_visible === false ? "Show" : "Hide"}</button>
+                    <button type="button" onClick={() => remove(member)}>Delete</button>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="admin-empty">No team members found.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function AdminPage() {
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -2239,6 +2502,7 @@ export default function AdminPage() {
     <AdminShell tab={tab} onTab={setTab} user={user} onLogout={logout}>
         {tab === "dashboard" ? <AdminDashboard onTab={setTab} user={user} /> : null}
         {tab === "projects" ? <ProjectsAdmin /> : null}
+        {tab === "team" ? <TeamAdmin /> : null}
         {tab === "careers" ? <CareersAdmin /> : null}
         {tab === "leads" ? <LeadsAdmin /> : null}
         {tab === "settings" ? <SettingsAdmin /> : null}

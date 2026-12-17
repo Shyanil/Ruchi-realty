@@ -1,3 +1,21 @@
+export const HERO_MOBILE_MEDIA_QUERY = "(max-width: 720px)";
+
+export function selectHeroShowreelSrc(isMobile, { desktop = "", mobile = "" } = {}) {
+  return isMobile ? (mobile || desktop) : (desktop || mobile);
+}
+
+export function shouldRecoverHeroPlayback({
+  paused = false,
+  ended = false,
+  visible = true,
+  inView = true,
+  failed = false,
+  autoplayBlocked = false,
+} = {}) {
+  if (failed || !visible || !inView || autoplayBlocked) return false;
+  return Boolean(paused || ended);
+}
+
 export function heroYouTubeId(value) {
   const text = String(value || "").trim();
   if (/^[\w-]{11}$/.test(text)) return text;
