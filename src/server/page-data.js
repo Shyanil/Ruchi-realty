@@ -7,7 +7,7 @@ import { normalizeGallery } from '../services/mediaService';
 import { GALLERY_MEDIA } from '../data/galleryMedia';
 import { resolvePublicTeamMembers } from '../data/teamMembers';
 
-const staticPaths = new Set(['/', '/about', '/projects', '/blogs', '/careers', '/contact', '/privacy-policy', '/disclaimer', '/media', '/media/gallery', '/media/press-releases', '/media/events-awards', '/admin', '/Admin.html', '/About.html', '/Projects.html', '/Careers.html']);
+const staticPaths = new Set(['/', '/about', '/projects', '/blogs', '/careers', '/contact', '/privacy-policy', '/disclaimer', '/media', '/media/gallery', '/media/press-releases', '/media/events-awards', '/admin', '/hr', '/Admin.html', '/About.html', '/Projects.html', '/Careers.html']);
 const localPaths = new Set(LOCAL_SEO_PAGE_LIST.map((page) => page.path));
 const projectPaths = new Set(PROJECTS.map((project) => project.url).filter(Boolean));
 const redirects = new Map([['/Blog.html', '/blogs'], ['/Contact.html', '/contact'], ['/Oscar.html', '/projects/oscar-billionaires'], ['/ActiveBusinessPark.html', '/projects/active-business-park'], ['/ActiveAcresAngelica.html', '/projects/active-acres-angelica'], ['/ActiveGreens.html', '/projects/active-greens'], ['/OneRajarhat.html', '/projects/one-rajarhat'], ['/one-prime-residential', '/projects/one-prime-residential'], ['/lifescapes-bhopal', '/projects/lifescapes-bhopal'], ['/oscar-fort', '/projects/oscar-fort-indore'], ['/oscar-fort-indore', '/projects/oscar-fort-indore']]);
@@ -56,8 +56,11 @@ export async function loadPageData(path) {
     return { teamMembers: resolvePublicTeamMembers(records) };
   }
   if (path === '/careers' || path === '/Careers.html') {
-    const jobs = await supabaseRows('career_jobs', { is_active: 'eq.true', order: 'sort_order.asc.nullslast,created_at.desc' });
-    return { jobs: Array.isArray(jobs) ? jobs.map((job) => ({ ...job, dropdownVal: job.dropdown_val || `${job.title || ''}, ${job.dept || ''}` })) : [] };
+    const [jobs, culture] = await Promise.all([
+      supabaseRows('career_jobs', { is_active: 'eq.true', order: 'sort_order.asc.nullslast,created_at.desc' }),
+      supabaseRows('career_culture', { id: 'eq.1', limit: '1' }),
+    ]);
+    return { jobs: Array.isArray(jobs) ? jobs.map((job) => ({ ...job, dropdownVal: job.dropdown_val || `${job.title || ''}, ${job.dept || ''}` })) : null, culture: culture?.[0] || null };
   }
   if (path === '/blogs' || path === '/' || path.startsWith('/blogs/')) {
     const records = await supabaseRows('blogs', { status: 'eq.published', order: 'published_at.desc' });

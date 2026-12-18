@@ -8,6 +8,8 @@ import { heroYouTubeId } from "../utils/heroVideo";
 import AmenityIcon from "../components/AmenityIcon";
 import { extraAmenityPresets, resolveAmenityIcon } from "../data/amenityIcons";
 import { DEFAULT_TEAM_MEMBERS } from "../data/teamMembers";
+import { DEFAULT_CAREER_CULTURE } from "../data/careerCulture";
+import Head from "next/head";
 
 const toJSON = (value) => {
   try { return JSON.stringify(value, null, 2); } catch { return ""; }
@@ -397,7 +399,7 @@ function AdminImageUpload({ label, value, onChange }) {
     </div>
   );
 }
-function AdminLogin({ onLogin }) {
+function AdminLogin({ onLogin, hrPortal }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -431,8 +433,9 @@ function AdminLogin({ onLogin }) {
     <main className="admin-login">
       <form className="admin-login__box" onSubmit={submit}>
         <img decoding="async" loading="lazy" src="/assets/logo-h.webp" alt="Ruchi Realty" />
-        <p className="admin-kicker">Secure admin login</p>
-        <h1>Admin panel</h1>
+        <Head><title>{hrPortal ? "HR Login" : "Admin Login"} | Ruchi Realty</title><meta name="robots" content="noindex,nofollow" /></Head>
+        <p className="admin-kicker">Secure staff login</p>
+        <h1>{hrPortal ? "HR workspace" : "Admin panel"}</h1>
         <AdminField label="Email">
           <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         </AdminField>
@@ -441,7 +444,7 @@ function AdminLogin({ onLogin }) {
         </AdminField>
         {error ? <p className="admin-error">{error}</p> : null}
         <button className="admin-primary" type="submit" disabled={loading}>{loading ? "Signing in..." : "Sign in"}</button>
-        <p className="admin-note">Use a Supabase Auth user that also has role admin in public.profiles.</p>
+        <p className="admin-note">Sign in with your assigned Ruchi Realty staff account.</p>
       </form>
     </main>
   );
@@ -1927,6 +1930,52 @@ function BlogsAdmin() {
   );
 }
 
+function CareerCultureAdmin() {
+  const [form, setForm] = useState(DEFAULT_CAREER_CULTURE);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    window.RuchiBackend.careers.getCulture().then(({ data, error }) => {
+      if (data) setForm(data);
+      if (error) setError(error.message);
+      setLoading(false);
+    });
+  }, []);
+  const set = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const upload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      const blob = await compressAndConvertToWebP(file, 100);
+      const image = new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" });
+      set("image_url", await window.RuchiBackend.uploadImage(image, "career-images"));
+    } catch (error) { setError(error.message); }
+    finally { setBusy(false); }
+  };
+  const save = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = await window.RuchiBackend.careers.saveCulture(form);
+    setBusy(false);
+    if (error) return setError(error.message);
+    showAdminToast("Work culture updated", "Your changes are published on the Careers page.");
+  };
+  return <form className="admin-panel admin-job-editor" onSubmit={save}>
+    <div className="admin-panel__head"><div><h2>Work culture</h2><p>Share your workplace, values and employee experience on the Careers page.</p></div><button className="admin-primary" disabled={loading || busy} type="submit">{busy ? "Working..." : "Publish changes"}</button></div>
+    {error ? <p className="admin-error">{error}</p> : null}
+    <fieldset disabled={loading || busy} className="admin-form-grid" style={{border: 0, padding: 0}}>
+      <AdminField label="Heading"><input required value={form.heading} onChange={(event) => set("heading", event.target.value)} /></AdminField>
+      <AdminField label="Culture description"><textarea required rows={5} value={form.description} onChange={(event) => set("description", event.target.value)} /></AdminField>
+      <AdminField label="Culture quote"><textarea rows={3} value={form.quote} onChange={(event) => set("quote", event.target.value)} /></AdminField>
+      <AdminField label="Culture photo"><img src={form.image_url || DEFAULT_CAREER_CULTURE.image_url} alt="Work culture preview" style={{width: "100%", maxWidth: 360, borderRadius: 8}} /><input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} /></AdminField>
+    </fieldset>
+  </form>;
+}
+
 function CareersAdmin() {
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
@@ -1942,11 +1991,13 @@ function CareersAdmin() {
   const jobEditorRef = useRef(null);
 
   const loadJobs = async () => {
-    const { data } = await window.RuchiBackend.careers.getAll();
+    const { data, error } = await window.RuchiBackend.careers.getAll();
+    if (error) return showAdminToast("Could not load jobs", error.message, "error");
     setJobs(data || []);
   };
   const loadApplications = async () => {
-    const { data } = await window.RuchiBackend.careerApplications.getAll();
+    const { data, error } = await window.RuchiBackend.careerApplications.getAll();
+    if (error) return showAdminToast("Could not load applications", error.message, "error");
     setApplications(data || []);
   };
 
@@ -1996,6 +2047,17 @@ function CareersAdmin() {
   };
   const download = () => {
     window.RuchiBackend.careerApplications.downloadCSV(applications);
+  };
+  const openResume = async (url) => {
+    const preview = window.open("about:blank", "_blank");
+    if (!preview) return showAdminToast("Could not open resume", "Allow pop-ups and try again.", "error");
+    preview.opener = null;
+    const { data, error } = await window.RuchiBackend.careerApplications.resumeLink(url);
+    if (error) {
+      preview.close();
+      return showAdminToast("Could not open resume", error.message, "error");
+    }
+    preview.location.replace(data);
   };
 
   const toggleActive = async (id, current) => {
@@ -2051,10 +2113,11 @@ function CareersAdmin() {
           <button type="button" className={subTab === "jobs" ? "is-active" : ""} onClick={() => setSubTab("jobs")}>Job Listings</button>
           <button type="button" className={subTab === "applications" ? "is-active" : ""} onClick={() => setSubTab("applications")}>Applications ({applications.length})</button>
           <button type="button" className={subTab === "analytics" ? "is-active" : ""} onClick={() => setSubTab("analytics")}>Analytics</button>
+          <button type="button" className={subTab === "culture" ? "is-active" : ""} onClick={() => setSubTab("culture")}>Work Culture</button>
         </div>
       </div>
 
-      {subTab === "jobs" ? (
+      {subTab === "culture" ? <CareerCultureAdmin /> : subTab === "jobs" ? (
         <div className="admin-careers-jobs-layout">
           {editorOpen ? (
             <form ref={jobEditorRef} className="admin-panel admin-job-editor" onSubmit={save} noValidate>
@@ -2153,7 +2216,7 @@ function CareersAdmin() {
             </div>
             <button type="button" className="admin-primary" onClick={download}>Download CSV</button>
           </div>
-          <div className="admin-toolbar admin-app-filterbar"><input value={applicationQuery} onChange={(event) => setApplicationQuery(event.target.value)} placeholder="Search candidates..." /><select value={applicationStatus} onChange={(event) => setApplicationStatus(event.target.value)}><option value="All">All statuses</option>{["new", "contacted", "qualified", "lost", "closed"].map((item) => <option key={item}>{item}</option>)}</select><select value={applicationJob} onChange={(event) => setApplicationJob(event.target.value)}><option value="All">All positions</option>{jobs.map((job) => <option key={job.id} value={job.title}>{job.title}</option>)}</select></div>
+          <div className="admin-toolbar admin-app-filterbar"><input value={applicationQuery} onChange={(event) => setApplicationQuery(event.target.value)} placeholder="Search candidates..." /><select value={applicationStatus} onChange={(event) => setApplicationStatus(event.target.value)}><option value="All">All statuses</option>{["new", "contacted", "qualified", "lost", "closed"].map((item) => <option key={item}>{item}</option>)}</select><select value={applicationJob} onChange={(event) => setApplicationJob(event.target.value)}><option value="All">All positions</option>{[...new Set([...jobs.map((job) => job.title), ...applications.map((app) => app.job_title)].filter(Boolean))].map((title) => <option key={title}>{title}</option>)}</select></div>
           <div className="admin-list">
             {filteredApplications.length ? filteredApplications.map((app) => (
               <article className="admin-row admin-app-card" key={app.id}>
@@ -2172,7 +2235,7 @@ function CareersAdmin() {
                   {app.message ? <div className="admin-app-section"><span className="admin-app-label">Message</span><p className="admin-app-message">{app.message}</p></div> : null}
                   {app.resume_url ? (
                     <div className="admin-app-section">
-                      <a href={app.resume_url} target="_blank" rel="noopener noreferrer" className="admin-text-btn admin-app-resume">View Resume ({app.resume_name || "file"})</a>
+                      <button type="button" onClick={() => openResume(app.resume_url)} className="admin-text-btn admin-app-resume">View Resume ({app.resume_name || "file"})</button>
                     </div>
                   ) : null}
                 </div>
@@ -2207,7 +2270,7 @@ function CareersAdmin() {
             </dl>
             {selectedApplication.candidate_profile ? <section><h3>Candidate profile</h3><p>{selectedApplication.candidate_profile}</p></section> : null}
             {selectedApplication.message ? <section><h3>Message</h3><p>{selectedApplication.message}</p></section> : null}
-            {selectedApplication.resume_url ? <a href={selectedApplication.resume_url} target="_blank" rel="noopener noreferrer" className="admin-primary admin-drawer-resume">Open resume</a> : null}
+            {selectedApplication.resume_url ? <button type="button" onClick={() => openResume(selectedApplication.resume_url)} className="admin-primary admin-drawer-resume">Open resume</button> : null}
           </div>
           <footer><span>Application status</span><select value={selectedApplication.status} onChange={async (event) => { const status = event.target.value; const { error } = await window.RuchiBackend.careerApplications.updateStatus(selectedApplication.id, status); if (error) return showAdminToast("Application update failed", error.message); setSelectedApplication((current) => ({ ...current, status })); loadApplications(); }}>{["new", "contacted", "qualified", "lost", "closed"].map((item) => <option key={item}>{item}</option>)}</select></footer>
         </aside>
@@ -2465,10 +2528,13 @@ function TeamAdmin() {
   );
 }
 
-export default function AdminPage() {
+export default function AdminPage({ hrPortal = false }) {
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [tab, setTab] = useState("dashboard");
+  const [requestedTab, setRequestedTab] = useState("dashboard");
+  const careersOnly = hrPortal || user?.role === "hr";
+  const tab = careersOnly ? "careers" : requestedTab;
+  const setTab = (nextTab) => setRequestedTab(careersOnly ? "careers" : nextTab);
   useEffect(() => {
     document.body.classList.add("admin-body");
     return () => document.body.classList.remove("admin-body");
@@ -2490,16 +2556,18 @@ export default function AdminPage() {
     return () => { active = false; };
   }, []);
 
-  if (checkingSession) return <main className="admin-login"><div className="admin-login__box"><p className="admin-kicker">Secure admin login</p><h1>Checking session</h1></div></main>;
-  if (!user) return <AdminLogin onLogin={setUser} />;
+  if (checkingSession) return <main className="admin-login"><Head><title>{hrPortal ? "HR Login" : "Admin Login"} | Ruchi Realty</title><meta name="robots" content="noindex,nofollow" /></Head><div className="admin-login__box"><p className="admin-kicker">Secure staff login</p><h1>Checking session</h1></div></main>;
+  if (!user) return <AdminLogin onLogin={setUser} hrPortal={hrPortal} />;
 
   const logout = async () => {
     await window.RuchiBackend.auth.logout();
     setUser(null);
+    setRequestedTab("dashboard");
   };
 
   return (
-    <AdminShell tab={tab} onTab={setTab} user={user} onLogout={logout}>
+    <AdminShell tab={tab} onTab={setTab} user={user} onLogout={logout} careersOnly={careersOnly}>
+        <Head><title>{careersOnly ? "HR Workspace" : "Admin Workspace"} | Ruchi Realty</title><meta name="robots" content="noindex,nofollow" /></Head>
         {tab === "dashboard" ? <AdminDashboard onTab={setTab} user={user} /> : null}
         {tab === "projects" ? <ProjectsAdmin /> : null}
         {tab === "team" ? <TeamAdmin /> : null}

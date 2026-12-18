@@ -28,7 +28,7 @@ const IMG_PEOPLE = [
 ];
 
 const STATS = [
-  { num: 15, suffix: "Mn+", label: "Area developed (15Mn+)" },
+  { num: 15, suffix: "Mn+", label: "Area developed 15 million + sq.ft." },
   { num: 18, suffix: "+ Years", label: "In real estate, creating places people value." },
   { num: 3, suffix: " Cities", label: "Kolkata, Indore and Bhopal." },
   { num: 17, suffix: "+", label: "Projects" },

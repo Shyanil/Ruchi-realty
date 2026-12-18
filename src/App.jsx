@@ -135,6 +135,7 @@ export default function App() {
       <Route path="/awards" element={<Navigate to="/media/events-awards" replace />} />
       <Route path="/Awards.html" element={<Navigate to="/media/events-awards" replace />} />
       <Route path="/admin" element={<AdminPage />} />
+      <Route path="/hr" element={<AdminPage hrPortal />} />
       <Route path="/Admin.html" element={<AdminPage />} />
     </Routes>
     </>

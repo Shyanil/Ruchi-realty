@@ -67,7 +67,7 @@ export function AdminIcon({ name, size = 18 }) {
   return <svg className="admin-icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{paths[name] || paths.document}</svg>;
 }
 
-async function loadSearchData() {
+async function loadSearchData(careersOnly) {
   const api = window.RuchiBackend;
   const calls = [
     ["projects", "Project", api?.projects?.getAllProjects],
@@ -76,7 +76,7 @@ async function loadSearchData() {
     ["careers", "Job", api?.careers?.getAll],
     ["leads", "Lead", api?.leads?.getAllLeads],
   ];
-  const results = await Promise.all(calls.map(async ([tab, type, fn]) => {
+  const results = await Promise.all(calls.filter(([tab]) => !careersOnly || tab === "careers").map(async ([tab, type, fn]) => {
     if (!fn) return [];
     const { data } = await fn();
     return (data || []).map((item) => ({
@@ -90,19 +90,20 @@ async function loadSearchData() {
   return results.flat();
 }
 
-export default function AdminShell({ tab, onTab, user, onLogout, children }) {
+export default function AdminShell({ tab, onTab, user, onLogout, children, careersOnly = false }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchItems, setSearchItems] = useState([]);
   const [searchLoaded, setSearchLoaded] = useState(false);
-  const [title, subtitle] = PAGE_META[tab] || PAGE_META.dashboard;
+  const [title, subtitle] = careersOnly ? ["HR workspace", "Manage open roles, applications and work culture."] : PAGE_META[tab] || PAGE_META.dashboard;
+  const navGroups = careersOnly ? [{ label: "Recruitment", items: [["careers", "Careers", "briefcase"]] }] : NAV_GROUPS;
   const adminName = adminNameFor(user);
 
   const ensureSearch = async () => {
     if (searchLoaded) return;
-    try { setSearchItems(await loadSearchData()); } finally { setSearchLoaded(true); }
+    try { setSearchItems(await loadSearchData(careersOnly)); } finally { setSearchLoaded(true); }
   };
 
   const results = useMemo(() => {
@@ -127,7 +128,7 @@ export default function AdminShell({ tab, onTab, user, onLogout, children }) {
         <button type="button" className="admin-sidebar__collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}><AdminIcon name="collapse" /></button>
       </div>
       <nav className="admin-sidebar__nav" aria-label="Admin navigation">
-        {NAV_GROUPS.map((group) => <div className="admin-sidebar__group" key={group.label}>
+        {navGroups.map((group) => <div className="admin-sidebar__group" key={group.label}>
           <span className="admin-sidebar__label">{group.label}</span>
           {group.items.map(([id, label, icon]) => <button title={collapsed ? label : undefined} key={id} type="button" className={tab === id ? "is-active" : ""} onClick={() => navigate(id)}>
             <AdminIcon name={icon} /><span>{label}</span>
@@ -147,13 +148,13 @@ export default function AdminShell({ tab, onTab, user, onLogout, children }) {
         <div className="admin-header-actions">
           <div className="admin-global-search">
             <AdminIcon name="search" />
-            <input value={query} onFocus={ensureSearch} onChange={(event) => setQuery(event.target.value)} placeholder="Search projects, blogs, jobs, leads" aria-label="Search admin content" />
+            <input value={query} onFocus={ensureSearch} onChange={(event) => setQuery(event.target.value)} placeholder={careersOnly ? "Search jobs" : "Search projects, blogs, jobs, leads"} aria-label="Search admin content" />
             {query ? <div className="admin-search-results">{results.length ? results.map((item) => <button type="button" key={`${item.tab}-${item.id}`} onClick={() => navigate(item.tab)}><span>{item.type}</span><strong>{item.title}</strong><small>{item.meta}</small></button>) : <p>No matching content found.</p>}</div> : null}
           </div>
-          <div className="admin-quick-create">
+          {!careersOnly ? <div className="admin-quick-create">
             <button type="button" className="admin-primary admin-quick-create__button" onClick={() => setQuickOpen((value) => !value)}><AdminIcon name="plus" />Create</button>
             {quickOpen ? <div className="admin-quick-menu">{[["projects", "New project"], ["team", "New team member"], ["careers", "New job"], ["blogs", "New blog"], ["media_gallery", "Upload media"]].map(([id, label]) => <button type="button" key={id} onClick={() => navigate(id)}>{label}</button>)}</div> : null}
-          </div>
+          </div> : null}
         </div>
       </header>
       <main className="admin-main">{children}</main>

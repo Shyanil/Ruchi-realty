@@ -4,6 +4,7 @@ import { Footer } from "../components/Footer";
 import { Reveal } from "../components/shared";
 import SEO from "../components/SEO";
 import { useServerData } from "../server-data";
+import { DEFAULT_CAREER_CULTURE } from "../data/careerCulture";
 
 const JOBS = [
   {
@@ -147,7 +148,7 @@ function CareersHero({ onApply }) {
             <div className="cr-collage__card cr-collage__card--main">
               <img src="uploads/careers_hero_main.webp" alt="Luxury Residential Tower" loading="eager" decoding="async" fetchpriority="high" />
               <div className="cr-collage__chip cr-collage__chip--top">
-                <span className="num">17+</span>
+                <span className="num">18+</span>
                 <span className="lbl">Years</span>
               </div>
             </div>
@@ -167,7 +168,7 @@ function CareersHero({ onApply }) {
   );
 }
 
-function CareersCulture() {
+function CareersCulture({ culture }) {
   return (
     <section className="cr-culture section-pad">
       <div className="rr-wrap">
@@ -175,23 +176,23 @@ function CareersCulture() {
           <div className="cr-culture__text">
             <Reveal className="section-intro--left">
               <div className="eyebrow">WORK CULTURE</div>
-              <h2 className="cr-culture__title">A culture that focuses on learning, ownership, and excellence</h2>
+              <h2 className="cr-culture__title">{culture.heading}</h2>
               <p className="cr-culture__lead">
-                At Ruchi Realty, careers are built through responsibility, collaboration, and the opportunity to work on meaningful real estate developments. We value people who are curious, disciplined, customer-focused, and ready to grow with every project they touch.
+                {culture.description}
               </p>
 
-              <div className="cr-culture__quote-card">
+              {culture.quote ? <div className="cr-culture__quote-card">
                 <p className="cr-culture__quote">
-                  "Great spaces are built by people who keep learning, keep improving, and take pride in every detail."
+                  "{culture.quote}"
                 </p>
-              </div>
+              </div> : null}
             </Reveal>
           </div>
 
           <div className="cr-culture__media">
             <Reveal>
               <div className="cr-culture__img-wrap">
-                <img src="uploads/careers_culture.webp" alt="Indian Real Estate Project Team" className="cr-culture__img" loading="lazy" decoding="async" />
+                <img src={culture.image_url || DEFAULT_CAREER_CULTURE.image_url} alt="Indian Real Estate Project Team" className="cr-culture__img" loading="lazy" decoding="async" />
               </div>
             </Reveal>
           </div>
@@ -216,6 +217,7 @@ function CareersPositions({ jobs, onSelectJob }) {
         </div>
 
         <div className="cr-positions__grid">
+          {!jobs.length ? <p>There are currently no open positions. Please check back soon.</p> : null}
           {jobs.map((job) => (
             <div className="cr-job-card" key={job.title} onClick={() => onSelectJob(job)} style={{ cursor: "pointer" }}>
               <Reveal>
@@ -459,16 +461,17 @@ function JobDetailView({ job, onBack }) {
 export default function CareersPage() {
   const serverData = useServerData();
   const [selectedJob, setSelectedJob] = useState(null);
-  const [jobs, setJobs] = useState(() => serverData.jobs?.length ? serverData.jobs : JOBS);
+  const [jobs, setJobs] = useState(() => serverData.jobs ?? JOBS);
+  const [culture, setCulture] = useState(() => serverData.culture || DEFAULT_CAREER_CULTURE);
 
   useEffect(() => {
     if (window.RuchiBackend?.careers) {
-      window.RuchiBackend.careers.getActive().then(({ data }) => {
-        const activeJobs = data && data.length ? data : JOBS;
-        setJobs(activeJobs);
+      window.RuchiBackend.careers.getActive().then(({ data, error }) => {
+        if (!error && Array.isArray(data)) setJobs(data);
       });
-    } else {
-      setJobs(JOBS);
+      window.RuchiBackend.careers.getCulture().then(({ data }) => {
+        if (data) setCulture(data);
+      });
     }
   }, []);
 
@@ -513,8 +516,8 @@ export default function CareersPage() {
         <JobDetailView job={selectedJob} onBack={() => handleSelectJob(null)} />
       ) : (
         <>
-          <CareersHero onApply={() => jobs[4] && handleSelectJob(jobs[4])} />
-          <CareersCulture />
+          <CareersHero onApply={() => { const job = jobs.find((item) => item.slug === "open-application") || jobs[0]; if (job) handleSelectJob(job); else document.getElementById("open-roles")?.scrollIntoView({ behavior: "smooth" }); }} />
+          <CareersCulture culture={culture} />
           <CareersPositions jobs={jobs} onSelectJob={handleSelectJob} />
         </>
       )}

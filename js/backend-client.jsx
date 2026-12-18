@@ -504,6 +504,16 @@
   };
 
   const careerApplicationsService = {
+    async resumeLink(url) {
+      const object = storageObjectFromPublicUrl(url);
+      if (!object || object.bucket !== "resumes") return { data: null, error: new Error("Resume storage location is invalid.") };
+      const path = object.path.split("/").map(encodeURIComponent).join("/");
+      const result = await request(`/storage/v1/object/sign/resumes/${path}`, {
+        method: "POST", auth: true, json: { expiresIn: 300 },
+      });
+      if (result.error) return result;
+      return { data: `${CONFIG.supabaseUrl}/storage/v1${result.data.signedURL}`, error: null };
+    },
     async submit(data) {
       return rest("career_applications", {}, {
         method: "POST",
@@ -569,12 +579,23 @@
 
   const careerService = {
     async getAll() {
-      const result = await rest("career_jobs", { select: "*", order: "sort_order.asc.nullslast,created_at.desc" });
+      const result = await rest("career_jobs", { select: "*", order: "sort_order.asc.nullslast,created_at.desc" }, { auth: true });
       return result.error ? result : { data: (result.data || []).map(normalizeCareerJob), error: null };
     },
     async getActive() {
       const result = await rest("career_jobs", { select: "*", is_active: "eq.true", order: "sort_order.asc.nullslast,created_at.desc" });
-      return result.error ? { data: [], error: null } : { data: (result.data || []).map(normalizeCareerJob), error: null };
+      return result.error ? result : { data: (result.data || []).map(normalizeCareerJob), error: null };
+    },
+    async getCulture() {
+      const result = await rest("career_culture", { select: "*", id: "eq.1", limit: "1" });
+      return result.error ? result : { data: result.data?.[0] || null, error: null };
+    },
+    async saveCulture({ heading, description, quote, image_url }) {
+      return rest("career_culture", { on_conflict: "id", select: "*" }, {
+        method: "POST", auth: true,
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        json: { id: 1, heading, description, quote, image_url },
+      });
     },
     async create(data) {
       const result = await rest("career_jobs", { select: "*" }, {
@@ -818,11 +839,9 @@
     },
   };
 
-  const adminFromSession = (session) => session?.user?.id
-    ? { email: session.user?.email, id: session.user.id, role: "admin" }
-    : null;
+  let verifiedUser = null;
 
-  const assertAdminSession = async (session) => {
+  const assertStaffSession = async (session) => {
     if (!session?.access_token || !session?.user?.id) {
       return { data: null, error: new Error("No active Supabase session.") };
     }
@@ -835,8 +854,8 @@
 
     if (profile.error) return profile;
     const row = profile.data?.[0];
-    if (!row || row.role !== "admin") {
-      return { data: null, error: new Error("This Supabase user is signed in, but it does not have an admin profile. Add a public.profiles row with role = 'admin'.") };
+    if (!row || !["admin", "hr"].includes(row.role)) {
+      return { data: null, error: new Error("This account does not have access to the staff workspace.") };
     }
 
     return { data: { email: session.user?.email || row.email, id: session.user.id, role: row.role }, error: null };
@@ -844,12 +863,13 @@
 
   const auth = {
     currentUser() {
-      return adminFromSession(readSession());
+      return readSession()?.user?.id === verifiedUser?.id ? verifiedUser : null;
     },
     async verifyCurrentUser() {
       const session = readSession();
       if (!session) return { data: null, error: null };
-      const result = await assertAdminSession(session);
+      const result = await assertStaffSession(session);
+      verifiedUser = result.error ? null : result.data;
       if (result.error) localStorage.removeItem(SESSION_KEY);
       return result;
     },
@@ -862,7 +882,8 @@
       if (result.error) return result;
 
       const session = saveSession(result.data);
-      const admin = await assertAdminSession(session);
+      const admin = await assertStaffSession(session);
+      verifiedUser = admin.error ? null : admin.data;
       if (admin.error) {
         localStorage.removeItem(SESSION_KEY);
         return admin;
@@ -870,6 +891,7 @@
       return admin;
     },
     async logout() {
+      verifiedUser = null;
       const session = readSession();
       if (session?.access_token) {
         await request("/auth/v1/logout", { method: "POST", token: session.access_token });
